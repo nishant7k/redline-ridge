@@ -6,8 +6,8 @@ const Sound = {
   crash(k) { this.tone('sine', 105, 26, .55, .7 + k * .5); this.tone('triangle', 62, 24, .7, .5 * k); this.hiss(320, .30 + k * .4, 1.5, 0, 'lowpass'); for (let i = 0; i < 4 + k * 9; i++) { const t = Math.random() ** 1.6 * (.25 + k * .5); this.hiss(700 + Math.random() * 1900, .05 + Math.random() * .12, .55 * (.5 + k), t); } for (let i = 0; i < 2 + k * 5; i++) this.tone('triangle', 260 + Math.random() * 1500, 200 + Math.random() * 500, .10 + Math.random() * .25, .13, Math.random() * .3); if (k > .25) for (let i = 0; i < 6 + k * 16; i++) this.hiss(5200 + Math.random() * 5200, .03 + Math.random() * .07, .28, .07 + Math.random() * .8, 'highpass'); if (k > .4) this.hiss(2300, .9, .30, .25); },
   clank(k) { this.tone('sine', 125, 42, .18, .7 * k); this.hiss(520, .16, 1.1 * k, 0, 'lowpass'); for (let i = 0; i < 3; i++) { this.hiss(1100 + Math.random() * 2400, .07, .5 * k, i * .03); this.tone('triangle', 330 + Math.random() * 1300, 220, .13, .11 * k, i * .025); } },
   start() {
-    if (this.ctx) { this.ctx.resume(); return; }
-    const A = window.AudioContext || window.webkitAudioContext; if (!A) return; const c = this.ctx = new A(), comp = c.createDynamicsCompressor(); comp.connect(c.destination); const G = (v, to) => { const g = c.createGain(); g.gain.value = v; g.connect(to); return g; };
+    if (this.ctx) { this.unlock(); return; }
+    const A = window.AudioContext || window.webkitAudioContext; if (!A) return; const c = this.ctx = new A(isTouch ? { latencyHint: 'balanced' } : undefined), comp = c.createDynamicsCompressor(); comp.connect(c.destination); const G = (v, to) => { const g = c.createGain(); g.gain.value = v; g.connect(to); return g; };
     this.out = G(this.muted ? 0 : .8, comp); this.sfx = G(1, this.out); this.menu = G(0, this.out);
     const nb = this.noise = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     // Engine: harmonics of a six-cylinder's firing order, roughened, then shaped by the exhaust
@@ -21,6 +21,14 @@ const Sound = {
       const echo = this.echo = G(1, this.menu), d = c.createDelay(1), f = c.createBiquadFilter(), wet = G(.34, d); d.delayTime.value = 60 / 146 * .75; f.type = 'lowpass'; f.frequency.value = 2600; echo.connect(wet); d.connect(f); f.connect(G(.55, this.menu)); f.connect(wet); }
     this.faders(); this.next = c.currentTime + .1; this.beat = 0; if (!c.startRendering) setInterval(() => this.music(), 60);
   },
+  /* Called on every tap or key press. Phones pause sound after a call, a lock or a switch of app, and only a tap may start it again.
+     iPhones also silence web pages while the ring switch is off, unless the page says it is playing media. */
+  unlock() {
+    if (!this.ctx || this.muted || document.hidden) return; const s = navigator.audioSession; if (s) try { if (s.type !== 'playback') s.type = 'playback'; } catch { }
+    else if (/iP(hone|ad|od)/.test(navigator.userAgent) || navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) { const a = this.quiet ||= this.silence(); if (a.paused) a.play().catch(() => { }); }
+    if (this.ctx.state !== 'running') this.ctx.resume().catch(() => { });
+  },
+  silence() { const n = 4000, b = new DataView(new ArrayBuffer(44 + n)), w = (o, t) => [...t].forEach((c, i) => b.setUint8(o + i, c.charCodeAt(0))); w(0, 'RIFF'); b.setUint32(4, 36 + n, true); w(8, 'WAVEfmt '); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true); b.setUint32(24, 8000, true); b.setUint32(28, 8000, true); b.setUint16(32, 1, true); b.setUint16(34, 8, true); w(36, 'data'); b.setUint32(40, n, true); for (let i = 0; i < n; i++) b.setUint8(44 + i, 128); const a = new Audio(URL.createObjectURL(new Blob([b.buffer], { type: 'audio/wav' }))); a.loop = true; a.setAttribute('playsinline', ''); return a; },
   /* Police siren: a slow wail from far off, a quick yelp when they are on you. near runs from 0 to 1. */
   siren(near, close) { if (!this.ctx) return; const t = this.ctx.currentTime, w = close ? (t * 2.7) % 1 : (t * .24) % 1, k = close ? w : w < .5 ? w * 2 : 2 - w * 2; this.sir.frequency.setTargetAtTime(620 + 780 * k, t, .012); this.sirG.gain.setTargetAtTime(near ** 1.6 * .20, t, .08); },
   land(k) { this.tone('sine', 110, 32, .3, .4 + k * .6); this.hiss(420, .22, .5 + k * .9, 0, 'lowpass'); this.hiss(1500, .16, .3 + k * .3, .02); if (k > .4) { this.clank(k * .5); this.tone('triangle', 190, 70, .16, .25, .05); } },

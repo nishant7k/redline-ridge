@@ -1,0 +1,51 @@
+/* What a phone needs: a steady frame rate, tilt steering, a screen that stays awake, and sound that plays. */
+'use strict';
+const params = new URLSearchParams(location.search), isTouch = matchMedia('(hover: none) and (pointer: coarse)').matches;
+/* Steps down in quality, first to last: sharpness, redraw the wet-road reflection every n frames, soft shading and light shafts, motion blur */
+const STEPS = isTouch ? [[1, 1, 1, 1], [.86, 2, 1, 1], [.78, 2, 0, 1], [.68, 3, 0, 0]] : [[1, 1, 1, 1], [.86, 1, 1, 1], [.72, 1, 1, 1], [.6, 1, 1, 1]];
+const Pace = {
+  lvl: 0, best: 0, probe: null, sum: 0, n: 0, wait: 1,
+  set(l) { this.lvl = l; const q = STEPS[l]; pipe.every = q[1]; pipe.airOn = !!q[2]; pipe.blurOn = !!q[3]; this.pause(.35); resize(); },
+  keep(l) { this.set(l); save.lvl = Math.min(l, STEPS.length - 2); store(); },
+  /* Leave out moments that are always uneven, such as the start of a run */
+  pause(s) { this.wait = Math.max(this.wait, s); this.sum = this.n = 0; },
+  /* Called before each frame is drawn. When frames come slowly, try the lightest picture for a second. If even that is no faster,
+     the phone itself is holding the frame rate down (battery saver does this), so a worse picture would gain nothing: go back to the sharp one. */
+  tune(ms) {
+    if (params.has('fix')) return; if (ms > 250) return this.pause(.5); if (this.wait > 0) { this.wait -= ms / 1000; return; }
+    this.sum += ms; this.n++; if (this.sum < 900 || this.n < 12) return; const avg = this.sum / this.n, end = STEPS.length - 1; this.sum = this.n = 0;
+    if (this.probe) { const p = this.probe; this.probe = null; this.best = avg; if (avg > p.avg * .87) return this.keep(p.lvl); if (avg > 21 && !isTouch && !save.qSet && save.q !== 'low') G.lower = true; return this.keep(Math.min(p.lvl + 1, end)); }
+    if (this.best && avg < this.best * .8) this.best = avg; // the limit has been lifted
+    if (avg > Math.max(17.6, this.best) * 1.15 && this.lvl < end) { if (this.best) this.keep(this.lvl + 1); else { this.probe = { avg, lvl: this.lvl }; this.set(end); } } else if (avg < 12 && this.lvl > 0) this.keep(this.lvl - 1);
+  }
+};
+/* The picture never has more pixels than this kind of device can fill */
+function pixelRatio(w, h) { const f = Number(params.get('fix')); if (f) return f; const d = devicePixelRatio || 1, top = isTouch ? Math.max(.8, Math.min(d, 1.6, Math.sqrt(1.1e6 / (w * h)))) : Math.min(d, Q.ratio); return Math.max(isTouch ? .75 : .5, top * STEPS[Pace.lvl][0]); }
+
+/* Tilt steering: hold the phone like a wheel. Works out which way is up from the motion sensor, whichever way round the phone is held. */
+const Tilt = {
+  on: false, live: 0, steer: 0,
+  async ask() { // iPhones only allow the question straight after a tap
+    const D = window.DeviceOrientationEvent; if (!D || !isSecureContext && location.protocol !== 'file:') return false;
+    if (D.requestPermission) try { if (await D.requestPermission() !== 'granted') return false; } catch { return false; }
+    if (!this.on) { this.on = true; addEventListener('deviceorientation', e => this.read(e)); } return true;
+  },
+  read(e) {
+    if (e.beta === null || e.gamma === null) return; this.live = performance.now(); const r = Math.PI / 180, b = e.beta * r, g = e.gamma * r, a = (screen.orientation?.angle ?? window.orientation ?? 0) * r;
+    const left = Math.asin(clamp(-Math.cos(b) * Math.sin(g) * Math.cos(a) - Math.sin(b) * Math.sin(a), -1, 1)) / r, k = clamp((Math.abs(left) - 1.5) / 22, 0, 1); // degrees tipped to the left, with a small dead zone
+    this.steer = lerp(this.steer, Math.sign(left) * k ** 1.15, .5);
+  },
+  get ready() { return performance.now() - this.live < 1000; }
+};
+async function useTilt(on) {
+  save.tilt = on; store(); drawTilt(); if (!on) return; const ok = await Tilt.ask(); if (ok) await new Promise(r => setTimeout(r, 1500)); if (save.tilt && !(ok && Tilt.ready)) { save.tilt = false; store(); drawTilt(); const m = 'Tilt is not available, so steering stays on the buttons'; say(m, 4000); $('tiltNote').textContent = ok ? 'No motion sensor found.' : 'Motion access was not allowed.'; $('tiltNote').hidden = false; }
+}
+function drawTilt() { document.body.classList.toggle('tilt', !!save.tilt); $('tiltNote').hidden = true; for (const id of ['tiltBtn', 'tiltBtn2']) { $(id).textContent = save.tilt ? 'Steering: tilt' : 'Steering: buttons'; $(id).setAttribute('aria-pressed', !!save.tilt); } }
+
+/* Keep the screen on while driving */
+let awake = null; async function stayAwake(on) { if (!isTouch || !navigator.wakeLock) return; try { if (on && !awake) { awake = await navigator.wakeLock.request('screen'); awake.addEventListener('release', () => awake = null); } else if (!on) awake?.release(); } catch { } }
+const buzz = ms => { if (isTouch && !matchMedia('(prefers-reduced-motion:reduce)').matches) try { navigator.vibrate?.(ms); } catch { } };
+
+/* The clear part of the menu, where the car stands */
+const phoneMenu = matchMedia('(max-width:560px),(max-height:480px)'); let stage = null;
+function findStage() { stage = null; if (!phoneMenu.matches || $('menu').hidden) return; const w = innerWidth, h = innerHeight, go = document.querySelector('.go').getBoundingClientRect(), top = document.querySelector('header').getBoundingClientRect().bottom, bottom = document.querySelector('.paint').getBoundingClientRect().top, side = go.left > w * .35, x1 = side ? go.left : w, y0 = side ? top * .55 : top; if (bottom - y0 > 40) stage = { cx: x1 / w - 1, cy: 1 - (y0 + bottom) / h, w: x1, h: bottom - y0, H: h }; }

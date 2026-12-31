@@ -71,7 +71,9 @@ const NZ = { noiseT: { value: TEX.noise[0] } }, NZG = 'uniform sampler2D noiseT;
       vec3 wn=inverseTransformDirection(normal,viewMatrix)-reflPlane.xyz;float nv=saturate(dot(normal,normalize(vViewPosition)));
       float off=abs(dot(reflPlane.xyz,vW)+reflPlane.w),ok=reflOn*(1.-smoothstep(.5,2.6,off));vec2 q=vRef.xy/vRef.w+wn.xz*vec2(.10,.16)*mix(.55,1.,pud);
       float lod=roughnessFactor*6.5,st=roughnessFactor*.075;vec3 R=(textureLod(reflTex,q,lod).rgb*2.+textureLod(reflTex,q+vec2(0,st),lod).rgb+textureLod(reflTex,q-vec2(0,st),lod).rgb+textureLod(reflTex,q+vec2(0,st*2.),lod+.6).rgb*.5+textureLod(reflTex,q-vec2(0,st*2.),lod+.6).rgb*.5)/5.;
-      float F=.022+.978*pow(1.-nv,5.);F*=mix(.62*wet,1.,pud)*mix(1.,.8,line_);reflectedLight.indirectSpecular=mix(reflectedLight.indirectSpecular*ao,R*F,ok);}` });
+      float F=.022+.978*pow(1.-nv,5.);F*=mix(.62*wet,1.,pud)*mix(1.,.8,line_);reflectedLight.indirectSpecular=mix(reflectedLight.indirectSpecular*ao,R*F,ok);
+      /* The shine levels off before it whites out, and paint keeps showing through it, so the road stays readable with the sun ahead. */
+      vec3 g=reflectedLight.indirectSpecular+reflectedLight.directSpecular;float top=max(g.r,max(g.g,g.b));g/=1.+top*mix(2.5,2.0,pud);reflectedLight.directSpecular=g*(1.-.35*line_);reflectedLight.indirectSpecular=vec3(0.);reflectedLight.directDiffuse*=1.+1.1*line_;reflectedLight.indirectDiffuse*=1.25+.9*line_;}` });
 
   MAT.land = patch(std({}), 'land', {
     uniforms: { ...NZ, ...T('rock'), ...T('soil'), ...T('grass'), ...T('forest') }, vHead: 'attribute vec4 mixw;varying vec4 vMix;varying vec2 vG;varying vec3 vW;', vert: 'vMix=mixw;vG=uv;vW=(modelMatrix*vec4(position,1.)).xyz;',

@@ -158,7 +158,7 @@ const own = (o, me) => patch(new THREE.MeshStandardMaterial(o), 'own' + (me ? 1 
 class Car {
   constructor(kind, color, me = false) {
     const S = this.S = SHAPES[kind], shape = me ? kind : kind + '_', g = this.g = new THREE.Group(), body = this.body = new THREE.Group(); this.kind = kind; this.me = me; this.spin = 0; g.add(body);
-    if (!PART[shape]) { const fat = (o) => { if (Math.abs(o[0]) > .5) for (const z of [S.zf, S.zr]) { const r = Math.hypot(o[2] - z, o[1] - S.wr), R = S.wr * 1.13, f = Math.exp(-(((r - R) / .085) ** 2)) * .024; o[0] += Math.sign(o[0]) * f; } return o; }; PART[shape] = [loft(S.body(), me ? 150 : 70, me ? 128 : 56, fat), loft(S.cabin(), me ? 90 : 44, me ? 96 : 48)]; }
+    if (!PART[shape]) { const fat = (o) => { if (Math.abs(o[0]) > .5) for (const z of [S.zf, S.zr]) { const r = Math.hypot(o[2] - z, o[1] - S.wr), R = S.wr * 1.13, f = Math.exp(-(((r - R) / .085) ** 2)) * .024; o[0] += Math.sign(o[0]) * f; } return o; }; const n = Q.lean ? me ? [104, 88, 60, 64] : [48, 40, 30, 32] : me ? [150, 128, 90, 96] : [70, 56, 44, 48]; PART[shape] = [loft(S.body(), n[0], n[1], fat), loft(S.cabin(), n[2], n[3])]; }
     this.none = NONE; this.dents = []; this.dentU = { value: Array.from({ length: 8 }, () => NONE.clone()) }; const rc = this.rc = RACER[kind]; this.mats = [paintMat(kind, color, false, me, this.dentU), paintMat(kind, color, true, me, this.dentU)];
     const M = PART.mats ||= {}, k = me ? 'me' : 'npc'; const m = M[k] ||= { rubber: own({ color: '#101011', roughness: .86 }, me), metal: own({ vertexColors: true, metalness: .9, roughness: .3 }, me), black: own({ color: '#0b0b0c', roughness: .42 }, me), dark: own({ color: '#020202', roughness: 1, side: THREE.DoubleSide }, me), red: own({ color: '#c01008', roughness: .35 }, me), steel: own({ color: '#a9abad', metalness: 1, roughness: .22 }, me) };
     const add = (geo, mat, p = body, x = 0, y = 0, z = 0) => { const q = new THREE.Mesh(geo, mat); q.position.set(x, y, z); q.castShadow = true; q.receiveShadow = true; p.add(q); return q; };
@@ -170,7 +170,7 @@ class Car {
     if (rc) this.trim(add, m, rc);
     else { for (const x of [-1, 1]) { const e = add(new THREE.SphereGeometry(.1, 14, 10), this.mats[1].clone ? m.black : m.black, body, x * (S.w + .02), kind === 'suv' ? 1.16 : 1.02, .72); e.scale.set(1.1, .75, .6); } }
     if (!me && !rc) this.plate(add, kind === 'suv' ? .82 : .70, -S.len / 2 - .035);
-    g.traverse(o => { if (o.isMesh) o.layers.set(me ? 2 : 0); });
+    const big = new Set([...this.shells, this.wing]); this.fine = []; g.traverse(o => { if (!o.isMesh) return; o.layers.set(me ? 2 : 0); if (Q.lean && !big.has(o)) { if (o.geometry !== PART.tyre) { o.layers.set(1); o.castShadow = false; if (!me) this.fine.push(o); } } }); // small parts: left out of reflections and shadows on phones, and hidden far away
   }
   plate(add, y, z) { PART.plates ||= {}; const txt = this.me ? 'RDLN ' + this.rc.num : ['NRT 482', 'SKY 77', 'LKE 209', 'PNE 315'][Math.floor(Math.random() * 4)], t = PART.plates[txt] ||= paint(256, 64, (g, w, h) => { g.fillStyle = '#e9e9e4'; g.beginPath(); g.roundRect(1, 1, w - 2, h - 2, 8); g.fill(); g.strokeStyle = '#222'; g.lineWidth = 3; g.stroke(); g.fillStyle = '#16181c'; g.font = '700 52px Khand, sans-serif'; g.textAlign = 'center'; g.fillText(txt, w / 2, 51); }); const p = add(new THREE.PlaneGeometry(.50, .125).rotateY(Math.PI), own({ map: t, roughness: .4 }, this.me), this.body, 0, y, z); return p; }
   trim(add, m, r) {
