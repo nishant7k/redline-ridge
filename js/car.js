@@ -121,7 +121,7 @@ function paintMat(kind, color, cabin, live, dentU) {
       diffuseColor.rgb=mix(paintB,diffuseColor.rgb,smoothstep(.0,.62,nvp))*(.85+.5*flake);
       float solidC=0.;if(liv.x>.5){float ax=abs(vP.x),st=0.; // racing stripes, then the door number
         if(liv.x<1.5)st=ink(abs(ax-.20)-.095)*step(.12,abs(vNo.y)+step(1.9,abs(vP.z)));else if(liv.x<2.5)st=max(ink(abs(ax-.055)-.040),ink(abs(ax-.135)-.012))*step(.12,abs(vNo.y)+step(1.9,abs(vP.z)));
-        else if(liv.x<3.5){float t=vP.z+vP.y*.7;st=max(ink(abs(t+.72)-.17),max(ink(abs(t+.42)-.05),ink(abs(t+.27)-.02)))*step(.5,ax);}else st=max(ink(abs(vP.x+.26)-.10),ink(abs(vP.x+.11)-.018))*step(.12,abs(vNo.y)+step(1.9,abs(vP.z)));
+        else if(liv.x<3.5){float t=vP.z+vP.y*.7;st=max(ink(abs(t+.72)-.17),max(ink(abs(t+.42)-.05),ink(abs(t+.27)-.02)))*step(.5,ax);}else if(liv.x>4.5)st=max(isCabin,ink(rbox(vec2(vP.z,vP.y),vec2(-.10,.55),vec2(.92,.60),.04))*step(.6,ax));else st=max(ink(abs(vP.x+.26)-.10),ink(abs(vP.x+.11)-.018))*step(.12,abs(vNo.y)+step(1.9,abs(vP.z)));
         diffuseColor.rgb=mix(diffuseColor.rgb,stripeC,st);solidC=st;
         if(isCabin<.5&&ax>.6){vec2 q=vec2(.5-sign(vP.x)*(vP.z-liv.y)/(2.*liv.w),.5+(vP.y-liv.z)/(2.*liv.w));if(all(greaterThan(q,vec2(.0)))&&all(lessThan(q,vec2(1.)))){vec4 nt=texture2D(numT,q);diffuseColor.rgb=mix(diffuseColor.rgb,nt.rgb,nt.a);solidC=max(solidC,nt.a);}}}
       hurt=0.;for(int i=0;i<8;i++){float dd=distance(vP,dents[i].xyz),w=dents[i].w;hurt=max(hurt,min(1.,w*1.3)*smoothstep(.20+.42*w,.02,dd+.34*(vn(vP.zy*7.+vP.x*5.)-.5)));}
@@ -169,7 +169,7 @@ class Car {
       const well = add(PART.well, m.dark, body, Math.sign(x) * (S.w - .26), S.wr + .01, z); well.castShadow = false; well.scale.setScalar(S.wr * 1.125 / .415); g.add(hub); this.wheels.push({ hub, roll, blur, front: z > 0, left: x > 0, rim }); }
     if (rc) this.trim(add, m, rc);
     else { for (const x of [-1, 1]) { const e = add(new THREE.SphereGeometry(.1, 14, 10), this.mats[1].clone ? m.black : m.black, body, x * (S.w + .02), kind === 'suv' ? 1.16 : 1.02, .72); e.scale.set(1.1, .75, .6); } }
-    if (!me) this.plate(add, kind === 'suv' ? .82 : .70, -S.len / 2 - .035);
+    if (!me && !rc) this.plate(add, kind === 'suv' ? .82 : .70, -S.len / 2 - .035);
     g.traverse(o => { if (o.isMesh) o.layers.set(me ? 2 : 0); });
   }
   plate(add, y, z) { PART.plates ||= {}; const txt = this.me ? 'RDLN ' + this.rc.num : ['NRT 482', 'SKY 77', 'LKE 209', 'PNE 315'][Math.floor(Math.random() * 4)], t = PART.plates[txt] ||= paint(256, 64, (g, w, h) => { g.fillStyle = '#e9e9e4'; g.beginPath(); g.roundRect(1, 1, w - 2, h - 2, 8); g.fill(); g.strokeStyle = '#222'; g.lineWidth = 3; g.stroke(); g.fillStyle = '#16181c'; g.font = '700 52px Khand, sans-serif'; g.textAlign = 'center'; g.fillText(txt, w / 2, 51); }); const p = add(new THREE.PlaneGeometry(.50, .125).rotateY(Math.PI), own({ map: t, roughness: .4 }, this.me), this.body, 0, y, z); return p; }

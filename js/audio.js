@@ -8,18 +8,22 @@ const Sound = {
   start() {
     if (this.ctx) { this.ctx.resume(); return; }
     const A = window.AudioContext || window.webkitAudioContext; if (!A) return; const c = this.ctx = new A(), comp = c.createDynamicsCompressor(); comp.connect(c.destination); const G = (v, to) => { const g = c.createGain(); g.gain.value = v; g.connect(to); return g; };
-    this.out = G(this.muted ? 0 : .8, comp); this.sfx = G(1, this.out); this.mus = G(.26, this.out); this.menu = G(0, this.out);
+    this.out = G(this.muted ? 0 : .8, comp); this.sfx = G(1, this.out); this.menu = G(0, this.out);
     const nb = this.noise = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     // Engine: harmonics of a six-cylinder's firing order, roughened, then shaped by the exhaust
     const e = this.eng = { o: [] }, sh = c.createWaveShaper(), cv = new Float32Array(257); for (let i = 0; i < 257; i++) { const x = i / 128 - 1; cv[i] = Math.tanh(x * 2.6 + .25) - .2; } sh.curve = this.dirt = cv; e.g = G(0, this.sfx); e.f = c.createBiquadFilter(); e.f.type = 'lowpass'; e.f.Q.value = 1.2; e.f.connect(e.g); const body = c.createBiquadFilter(); body.type = 'peaking'; body.frequency.value = 240; body.gain.value = 7; body.connect(e.f); e.body = body; sh.connect(body); const mixer = G(.5, sh);
     for (const [t, r, v] of [['sawtooth', 1, .50], ['sawtooth', .5, .36], ['triangle', 1.5, .26], ['sawtooth', 2.01, .16], ['sine', .25, .40]]) { const o = c.createOscillator(); o.type = t; o.connect(G(v, mixer)); o.start(); e.o.push([o, r]); }
     const loop = (type, f, q) => { const s = c.createBufferSource(), b = c.createBiquadFilter(), g = G(0, this.sfx); s.buffer = nb; s.loop = true; b.type = type; b.frequency.value = f; b.Q.value = q; s.connect(b); b.connect(g); s.start(); return { g, b }; };
+    { const o = this.sir = c.createOscillator(), f = c.createBiquadFilter(); o.type = 'sawtooth'; f.type = 'bandpass'; f.frequency.value = 1250; f.Q.value = 1.1; o.connect(f); f.connect(this.sirG = G(0, this.sfx)); o.start(); }
     this.wind = loop('bandpass', 700, .6); this.wet = loop('highpass', 3200, .4); this.turbo = loop('bandpass', 3000, 9); this.tyre = loop('bandpass', 1150, 7); this.tyre2 = loop('bandpass', 1720, 9);
     // Guitar amp for the menu music: heavy distortion, then a speaker cabinet. And an echo for the lead.
     { const amp = this.amp = c.createWaveShaper(), k = new Float32Array(1025), eq = (type, f, g, q) => { const b = c.createBiquadFilter(); b.type = type; b.frequency.value = f; b.gain.value = g; b.Q.value = q; return b; }; for (let i = 0; i < 1025; i++) { const x = i / 512 - 1; k[i] = Math.tanh(x * 7); } amp.curve = k; amp.oversample = '2x'; const chain = [amp, eq('highpass', 85, 0, .7), eq('peaking', 480, -4, 1), eq('peaking', 1900, 5, .9), eq('lowpass', 4600, 0, .7), G(.30, this.menu)]; chain.reduce((a, b) => (a.connect(b), b));
       const echo = this.echo = G(1, this.menu), d = c.createDelay(1), f = c.createBiquadFilter(), wet = G(.34, d); d.delayTime.value = 60 / 146 * .75; f.type = 'lowpass'; f.frequency.value = 2600; echo.connect(wet); d.connect(f); f.connect(G(.55, this.menu)); f.connect(wet); }
     this.faders(); this.next = c.currentTime + .1; this.beat = 0; if (!c.startRendering) setInterval(() => this.music(), 60);
   },
+  /* Police siren: a slow wail from far off, a quick yelp when they are on you. near runs from 0 to 1. */
+  siren(near, close) { if (!this.ctx) return; const t = this.ctx.currentTime, w = close ? (t * 2.7) % 1 : (t * .24) % 1, k = close ? w : w < .5 ? w * 2 : 2 - w * 2; this.sir.frequency.setTargetAtTime(620 + 780 * k, t, .012); this.sirG.gain.setTargetAtTime(near ** 1.6 * .20, t, .08); },
+  land(k) { this.tone('sine', 110, 32, .3, .4 + k * .6); this.hiss(420, .22, .5 + k * .9, 0, 'lowpass'); this.hiss(1500, .16, .3 + k * .3, .02); if (k > .4) { this.clank(k * .5); this.tone('triangle', 190, 70, .16, .25, .05); } },
   mute(m) { this.muted = m; if (this.ctx) this.out.gain.setTargetAtTime(m ? 0 : .8, this.ctx.currentTime, .03); },
   engine(on, rpm, load, v, nitro, slip) {
     if (!this.ctx) return; const t = this.ctx.currentTime, set = (p, x, k = .04) => p.setTargetAtTime(x, t, k), hz = (38 + rpm * 172) * this.pitch; for (const [o, r] of this.eng.o) set(o.frequency, hz * r, .025);
@@ -32,28 +36,23 @@ const Sound = {
     if (!this.ctx) return; ({
       crash: () => { this.tone('sine', 95, 28, .5, 1); this.hiss(480, .7, 1.2, 0, 'lowpass'); this.hiss(3400, .45, .5); for (let i = 0; i < 6; i++) { this.hiss(2600 + Math.random() * 2400, .12, .35, .08 + i * .07); this.tone('square', 300 + Math.random() * 900, 120, .08, .12, i * .06); } },
       scrape: () => { this.hiss(2700, .22, .4); this.hiss(700, .2, .4); this.tone('sine', 120, 45, .14, .5); }, near: () => { this.hiss(900, .35, .7); this.hiss(420, .4, .6, .03); }, nitro: () => { this.hiss(700, 1, .8); this.hiss(2600, .5, .35, .05); this.tone('sine', 55, 130, .6, .6); }, shift: () => { this.hiss(1800, .09, .22); this.tone('sine', 90, 50, .08, .3); }, blow: () => this.hiss(4200, .28, .20, .02),
+      spike: () => { for (let i = 0; i < 4; i++) { this.tone('sine', 170 - i * 14, 40, .16, .8, i * .07); this.hiss(900, .12, 1, i * .07, 'lowpass'); } this.hiss(3600, .9, .5, .1); }, bust: () => [440, 370, 311, 220].forEach((f, i) => this.tone('sawtooth', f, f * .97, i === 3 ? .9 : .28, .16, i * .26)),
       horn: () => { for (const f of [330, 415]) this.tone('sawtooth', f, f * .96, .55, .12); }, count: () => this.tone('triangle', 440, 440, .2, .4), go: () => { this.tone('triangle', 880, 880, .5, .45); this.tone('triangle', 1320, 1320, .5, .2); }, win: () => [523, 659, 784, 1046].forEach((f, i) => this.tone('triangle', f, f, .5, .3, i * .12)), bank: () => [784, 1175].forEach((f, i) => this.tone('triangle', f, f, .16, .22, i * .06))
     })[n]();
   },
-  /* Two pieces of music: 'menu' for the landing page and 'race' for driving. Each has its own fader, so one can fade under the other. */
-  theme(n) { if (this.tune !== n || !this.playing) { this.tune = n; this.beat = 0; if (this.ctx) this.next = this.ctx.currentTime + .06; } this.playing = true; this.faders(); },
-  faders() { if (!this.ctx) return; const t = this.ctx.currentTime; this.mus.gain.setTargetAtTime(this.tune === 'menu' ? 0 : .26, t, .1); this.menu.gain.setTargetAtTime(this.tune === 'menu' ? .5 : 0, t, .12); },
+  /* One piece of music throughout: up front on the landing page ('menu'), and tucked behind the engine while driving ('race'). */
+  theme(n) { this.tune = n; this.playing = true; this.faders(); },
+  faders() { if (this.ctx) this.menu.gain.setTargetAtTime(this.tune === 'menu' ? .5 : .19, this.ctx.currentTime, .25); },
   music() {
     const c = this.ctx; if (!this.playing || c.state !== 'running') { this.next = c.currentTime + .1; return; } if (this.next < c.currentTime) this.next = c.currentTime + .05;
-    const menu = this.tune === 'menu'; while (this.next < c.currentTime + (menu ? .4 : .18)) { const at = this.next - c.currentTime; if (menu) this.menuStep(at); else this.raceStep(at); this.next += 60 / (menu ? 146 : 128) / 4; this.beat++; }
+    while (this.next < c.currentTime + .4) { this.menuStep(this.next - c.currentTime); this.next += 60 / 146 / 4; this.beat++; }
   },
-  raceStep(at) { // driving synth-rock: kick, snare, hats, a pumping bass and an arpeggio
-    const i = this.beat % 16, bar = (this.beat >> 4) % 16, m = this.mus, root = [0, 0, -4, -4, -2, -2, 3, -5][bar % 8], hz = n => 110 * 2 ** (n / 12), full = bar >= 4;
-    if (i % 4 === 0) this.tone('sine', 150, 42, .22, 1, at, m); if (full && i % 8 === 4) { this.hiss(1800, .16, .7, at, 'bandpass', m); this.tone('triangle', 210, 140, .1, .5, at, m); } if (i % 2 === 0) this.hiss(8000, .035, i % 4 === 2 ? .28 : .12, at, 'highpass', m);
-    if (i % 4) { this.tone('sawtooth', hz(root) / 2, hz(root) / 2, .12, .30, at, m); this.tone('square', hz(root) / 2, hz(root) / 2, .10, .12, at, m); }
-    const arp = [0, 7, 12, 15, 12, 7, 19, 15][(i + (bar % 2) * 3) % 8]; if (bar % 8 !== 7 || i < 8) this.tone('triangle', hz(root + arp) * 2, hz(root + arp) * 2, .16, full ? .20 : .12, at, m); if (full && i === 0 && bar % 2 === 0) for (const k of [0, 7, 12]) this.tone('sawtooth', hz(root + k), hz(root + k), 1.6, .07, at, m);
-  },
-  /* Landing page: fast rock in E minor. Eight bars of riff, eight with a lead line, a tense breakdown with a car screaming past, then the riff at full power. */
+  /* The theme: fast rock in E minor. Eight bars of riff, eight with a lead line, a tense breakdown with a car screaming past, then the riff at full power. */
   menuStep(at) {
     const n = this.beat % 512, bar = n >> 4, i = n % 16, m = this.menu, hz = k => 82.41 * 2 ** (k / 12), s16 = 60 / 146 / 4, calm = bar >= 16 && bar < 20, rise = bar >= 20 && bar < 24, big = bar >= 24, loud = !calm && !rise;
     const root = [0, 0, -4, -2, 0, 0, 3, -5][bar % 8];
     if (i === 0 && (bar === 0 || bar === 8 || bar === 24)) { this.tone('sine', 120, 27, 1.1, 1, at, m); this.hiss(5200, 1.7, .55, at, 'highpass', m); this.hiss(300, .5, .9, at, 'lowpass', m); }
-    if (n === 0) this.rev(at, 1); if (bar === 17 && i === 0) this.flyby(at, 1); if (bar === 19 && i === 0) this.flyby(at, -1); if (bar === 22 && i === 8) this.rev(at, 1);
+    if (this.tune === 'menu') { if (n === 0) this.rev(at, 1); if (bar === 17 && i === 0) this.flyby(at, 1); if (bar === 19 && i === 0) this.flyby(at, -1); if (bar === 22 && i === 8) this.rev(at, 1); } // while driving, your own engine does this
     if (big && bar % 4 === 0 && i === 0) this.hiss(5600, 1.3, .4, at, 'highpass', m);
     // drums
     const kick = loud ? [1, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 1, 0, 0, 1, 0][i] || big && i % 4 === 0 : i % 8 === 0, fill = bar % 8 === 7 && i >= 10 && loud;

@@ -1,6 +1,6 @@
 # Redline Ridge
 
-A 3D street racing game that runs in the browser. Pick one of five race cars and one of seven destinations, then race five rivals to the finish or take on the clock.
+A 3D street racing game that runs in the browser. Pick one of five race cars and one of seven destinations, then race five rivals, outrun the police or take on the clock.
 
 | Destination | What you drive over, through or past |
 |---|---|
@@ -24,6 +24,10 @@ The routes are invented; the landmarks are placed along them for the best drive,
 | C / M / P / R | Camera / sound / pause / restart |
 
 Hard hits wreck the car: it spins, rolls, dents and sheds parts, and a damaged engine loses some power. If it lands on its wheels you drive on from where it stopped; if it lands on its roof you are put back on the road.
+
+Orange ramps down the middle of the straights launch you up to 100 m, clean over traffic. Each jump scores points and refills nitro.
+
+In a police chase, patrol cars ram you, pull alongside and box you in. The wanted level climbs from 1 to 5, bringing more cars, roadblocks and spike strips. Shove them into the barriers to take them out. Reach the finish to escape; stop for too long with police around you and you are busted.
 
 Phones get on-screen buttons and accelerate automatically. Game controllers work too. Speed units and the side of the road are picked from the player's region and can be changed in the menu.
 
