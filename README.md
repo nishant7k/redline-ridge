@@ -1,0 +1,36 @@
+# Redline Ridge
+
+A 3D street racing game that runs in the browser. Pick one of five race cars and one of seven destinations, then race five rivals to the finish or take on the clock.
+
+| Destination | What you drive over, through or past |
+|---|---|
+| San Francisco | Golden Gate Bridge, Alcatraz, Transamerica Pyramid |
+| New York | Brooklyn Bridge, Statue of Liberty, Empire State |
+| London | Tower Bridge, Big Ben, London Eye, the Shard |
+| Paris | Arc de Triomphe, Eiffel Tower, the Seine |
+| Mumbai | Sea Link, Gateway of India |
+| Swiss Alps | Matterhorn, chalets, a forest pass |
+| Monument Valley | Red rock towers and a stone arch |
+
+The routes are invented; the landmarks are placed along them for the best drive, not to match a map.
+
+| Key | Action |
+|---|---|
+| W A S D or arrow keys | Drive |
+| Space | Drift: tap while turning, then steer to hold the slide |
+| Shift | Nitro, refilled by drifts, near misses and following traffic closely |
+| S or ↓, held | Reverse once stopped |
+| T | Put the car back on the road if stuck |
+| C / M / P / R | Camera / sound / pause / restart |
+
+Hard hits wreck the car: it spins, rolls, dents and sheds parts, and a damaged engine loses some power. If it lands on its wheels you drive on from where it stopped; if it lands on its roof you are put back on the road.
+
+Phones get on-screen buttons and accelerate automatically. Game controllers work too. Speed units and the side of the road are picked from the player's region and can be changed in the menu.
+
+**Play it: https://nishant7k.github.io/redline-ridge/**
+
+To run it locally, open `index.html` in a browser. There is nothing to install or build. When you change a script or stylesheet, raise the `?v=` number in `index.html` so returning players get the new files.
+
+Everything you see and hear is generated in code: textures, sky, cars, cities, trees, engine sound and music. Uses [three.js](https://threejs.org) (MIT) and the Khand font (SIL Open Font License). Licence files are in `vendor` and `fonts`.
+
+Created by Nishant. [Connect on LinkedIn](https://www.linkedin.com/in/nishant-kumar7/)
