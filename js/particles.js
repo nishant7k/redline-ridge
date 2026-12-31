@@ -17,7 +17,7 @@ ${AIR}
           v.xy+=o;vz=-v.z;gl_Position=projectionMatrix*v;vec4 s=shMat*vec4(pp.xyz,1.);lit=1.;if(all(greaterThan(s.xy,vec2(0.)))&&all(lessThan(s.xy,vec2(1.))))lit=step(s.z-.001,unpackRGBAToDepth(textureLod(shMap,s.xy,0.)));mu=max(dot(normalize(pp.xyz-cameraPosition),SUND),0.);}`,
       fragmentShader: NOISE + `uniform highp sampler2D tDepth;uniform vec2 res,nf;varying vec2 q;varying vec4 c;varying float kind,vz,lit,seed,mu;
         void main(){float d=texture2D(tDepth,gl_FragCoord.xy/res).r*2.-1.,z=2.*nf.x*nf.y/(nf.y+nf.x-d*(nf.y-nf.x)),r=length(q),a,soft;if(z<vz)discard;vec3 col=c.rgb;
-          vec3 light=vec3(.42,.46,.55)+vec3(1.,.70,.42)*lit*(.9+3.2*pow(mu,5.));
+          vec3 light=${NIGHT ? 'vec3(.060,.062,.080)+vec3(.05,.06,.09)*lit' : 'vec3(.42,.46,.55)+vec3(1.,.70,.42)*lit*(.9+3.2*pow(mu,5.))'};
           if(kind<1.5){float n=fbm(q*1.7+seed*3.7);a=smoothstep(1.,.15,r+.62*(n-.5))*c.a;soft=clamp((z-vz)/.7,0.,1.)*smoothstep(.3,1.6,vz);a*=soft;gl_FragColor=vec4(col*light*(.75+.5*n)*a,a);}
           else if(kind<2.5){a=smoothstep(1.,.0,abs(q.y))*smoothstep(1.,.2,abs(q.x));gl_FragColor=vec4(col*a*c.a*9.,0.);}
           else if(kind<3.5){a=smoothstep(1.,.0,r)*c.a;gl_FragColor=vec4(mix(col,vec3(1.),a*a*.5)*a*7.,0.);}

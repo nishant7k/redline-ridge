@@ -1,6 +1,8 @@
 # Redline Ridge
 
-A 3D street racing game that runs in the browser. Pick one of five race cars and one of seven destinations, then race five rivals, outrun the police, take on the clock or just enjoy a free ride.
+![An orange sports car on the Golden Gate Bridge](art/share.jpg)
+
+A 3D street racing game that runs in the browser. Pick one of five race cars and one of seven destinations, then race five rivals, outrun the police, take on the clock or just enjoy a free ride, by day or night.
 
 | Destination | What you drive over, through or past |
 |---|---|
@@ -21,7 +23,7 @@ The routes are invented; the landmarks are placed along them for the best drive,
 | Shift | Nitro, refilled by drifts, near misses and following traffic closely |
 | S or ↓, held | Reverse once stopped |
 | T | Put the car back on the road if stuck |
-| C / M / P / R | Camera / sound / pause / restart |
+| C / M / P / R / F | Camera / sound / pause / restart / full screen |
 
 Hard hits wreck the car: it spins, rolls, dents and sheds parts, and a damaged engine loses some power. If it lands on its wheels you drive on from where it stopped; if it lands on its roof you are put back on the road.
 
@@ -31,7 +33,11 @@ In a police chase, patrol cars ram you, pull alongside and box you in. The wante
 
 Free ride has no clock, rivals or police. At the end of the road you carry on from the start; choose End ride in the pause menu for a summary.
 
-Phones get on-screen buttons and accelerate automatically. Tap Steering in the menu to switch to tilt and turn the phone like a wheel. On phones the game lowers its picture quality only when that makes it run faster, so it stays sharp in battery-saver mode. Game controllers work too. Speed units and the side of the road are picked from the player's region and can be changed in the menu.
+Phones get on-screen buttons and accelerate automatically. Tap Steering in the menu to switch to tilt and turn the phone like a wheel. On phones the game lowers its picture quality only when that makes it run faster, so it stays sharp in battery-saver mode. Game controllers work too. Speed units and the side of the road are picked from the player's region and can be changed in Settings.
+
+At night the cars' headlights, street lamps, shop windows and the moon light the road.
+
+The picture is drawn to match the screen's own pixels. If the computer or phone cannot keep up, the game draws a smaller picture and enlarges it with an edge-aware filter, then tries the sharper one again once things run smoothly. Settings has graphics level, motion blur, music and effects volume, and full screen.
 
 **Play it: https://nishant7k.github.io/redline-ridge/**
 

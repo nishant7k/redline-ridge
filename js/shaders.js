@@ -1,6 +1,8 @@
 /* Shader code shared by everything: procedural noise, the sky's colours, mist, soft shadows. */
 'use strict';
-const LIGHT = PLACE.light, SUN_AZ = LIGHT.az, SUN_EL = LIGHT.el, v3 = a => `vec3(${a.map(glf).join(',')})`; // the sun sits ahead and to the right, over the open side
+/* At night the sun's place is taken by the moon. City air keeps a warm haze from the street lamps; the mountains stay blue. */
+const MOON = CITY ? { el: .60, cool: [.030, .036, .062], warm: [.080, .062, .056], zen: [.006, .010, .027], glow: [.10, .12, .17], sun: '#a9c0ff', power: .9, haze: PLACE.light.haze * .7 } : { el: .62, cool: [.030, .044, .082], warm: [.046, .060, .100], zen: [.008, .017, .046], glow: [.11, .14, .20], sun: '#a9c4ff', power: 1.7, haze: PLACE.light.haze * .7 };
+const LIGHT = NIGHT ? { ...PLACE.light, ...MOON } : PLACE.light, SUN_AZ = LIGHT.az, SUN_EL = LIGHT.el, v3 = a => `vec3(${a.map(glf).join(',')})`; // the sun sits ahead and to the right, over the open side
 const SUN = new THREE.Vector3(-Math.sin(SUN_AZ) * Math.cos(SUN_EL), Math.sin(SUN_EL), Math.cos(SUN_AZ) * Math.cos(SUN_EL));
 function glf(v) { const s = String(v); return /[.e]/.test(s) ? s : s + '.'; }
 const glv = v => `vec3(${glf(v.x)},${glf(v.y)},${glf(v.z)})`;
@@ -46,8 +48,22 @@ float getShadow(sampler2D sm,vec2 size,float bias,float radius,vec4 sc){
   return mix(1.,lit/float(SH_TAPS),edge);
 }
 `;
+/* Your headlights: where they are, where they point, and how strong. near is the light close around the car, from its own lamps and the street lamps it passes.
+   cars holds the nearest other vehicles: position and direction on the ground. */
+const nightU = { hlP: { value: new THREE.Vector3(0, -999, 0) }, hlD: { value: new THREE.Vector3(0, 0, 1) }, hlOn: { value: 0 }, near: { value: 0 }, cars: { value: Array.from({ length: 6 }, () => new THREE.Vector4(0, -1e5, 0, 1)) } };
+const NIGHT_PARS = `uniform vec3 hlP,hlD;uniform float hlOn,near;`, HEADLIGHTS = `
+#ifdef USE_FOG
+if(hlOn>.001){vec3 hl=vAirPos-hlP;float hd=length(hl);hl/=max(hd,.01);
+  if(hd<150.){vec2 fl=normalize(hl.xz+1e-5),fd=normalize(hlD.xz+1e-5);float c=dot(fl,fd),up=hl.y-hlD.y;
+    float beam=(smoothstep(.80,.985,c)*.45+smoothstep(.93,.998,c)*.75)*smoothstep(.20,.0,up)*smoothstep(-1.,-.25,up)/(1.+hd*hd/620.)*smoothstep(150.,95.,hd)*smoothstep(.2,1.6,hd);
+    vec3 E=vec3(1.,.93,.80)*beam*11.*hlOn;IncidentLight h;h.color=E;h.direction=normalize((viewMatrix*vec4(-hl,0.)).xyz);h.visible=true;
+    RE_Direct(h,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight);
+    reflectedLight.directDiffuse+=E*1.05*BRDF_Lambert(material.diffuseColor);} // tarmac and grass bounce some light straight back
+  reflectedLight.directDiffuse+=vec3(1.,.80,.56)*near*smoothstep(11.,2.5,hd)*(.55+.45*inverseTransformDirection(geometryNormal,viewMatrix).y)*BRDF_Lambert(material.diffuseColor);}
+#endif
+`;
 function installChunks(q) {
-  const C = THREE.ShaderChunk;
+  const C = THREE.ShaderChunk; if (NIGHT) { C.lights_physical_pars_fragment += '\n' + NIGHT_PARS; C.lights_fragment_end += HEADLIGHTS; }
   C.fog_pars_vertex = '#ifdef USE_FOG\nvarying vec3 vAirPos;\n#endif';
   C.fog_vertex = '#ifdef USE_FOG\n{vec4 wq=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nwq=instanceMatrix*wq;\n#endif\nvAirPos=(modelMatrix*wq).xyz;}\n#endif';
   C.fog_pars_fragment = '#ifdef USE_FOG\nvarying vec3 vAirPos;\n' + FOG_FN + '\n#endif';
@@ -68,7 +84,7 @@ function fsPass(r, mat, target, face) { FSQ.mesh.material = mat; r.setRenderTarg
 /* Adds code to three.js's physically based material at named points. */
 function patch(mat, key, { uniforms = {}, vHead = '', vert = '', head = '', color = '', rough = '', normal = '', light = '', ao = '', out = '', end = '' }) {
   mat.onBeforeCompile = s => {
-    Object.assign(s.uniforms, uniforms);
+    Object.assign(s.uniforms, uniforms, NIGHT ? nightU : null);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + vHead).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + vert);
     let f = s.fragmentShader; const after = (n, c) => { if (c) f = f.replace(`#include <${n}>`, `#include <${n}>\n${c}`); };
     after('common', head); after('color_fragment', color); after('metalnessmap_fragment', rough); after('normal_fragment_maps', normal); after('aomap_fragment', ao); after('opaque_fragment', end);

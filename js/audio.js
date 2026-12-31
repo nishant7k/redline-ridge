@@ -8,7 +8,7 @@ const Sound = {
   start() {
     if (this.ctx) { this.unlock(); return; }
     const A = window.AudioContext || window.webkitAudioContext; if (!A) return; const c = this.ctx = new A(isTouch ? { latencyHint: 'balanced' } : undefined), comp = c.createDynamicsCompressor(); comp.connect(c.destination); const G = (v, to) => { const g = c.createGain(); g.gain.value = v; g.connect(to); return g; };
-    this.out = G(this.muted ? 0 : .8, comp); this.sfx = G(1, this.out); this.menu = G(0, this.out);
+    this.out = G(this.muted ? 0 : .8, comp); this.sfx = G(this.level('fx'), this.out); this.menu = G(0, this.out);
     const nb = this.noise = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     // Engine: harmonics of a six-cylinder's firing order, roughened, then shaped by the exhaust
     const e = this.eng = { o: [] }, sh = c.createWaveShaper(), cv = new Float32Array(257); for (let i = 0; i < 257; i++) { const x = i / 128 - 1; cv[i] = Math.tanh(x * 2.6 + .25) - .2; } sh.curve = this.dirt = cv; e.g = G(0, this.sfx); e.f = c.createBiquadFilter(); e.f.type = 'lowpass'; e.f.Q.value = 1.2; e.f.connect(e.g); const body = c.createBiquadFilter(); body.type = 'peaking'; body.frequency.value = 240; body.gain.value = 7; body.connect(e.f); e.body = body; sh.connect(body); const mixer = G(.5, sh);
@@ -50,7 +50,9 @@ const Sound = {
   },
   /* One piece of music throughout: up front on the landing page ('menu'), and tucked behind the engine while driving ('race'). */
   theme(n) { this.tune = n; this.playing = true; this.faders(); },
-  faders() { if (this.ctx) this.menu.gain.setTargetAtTime(this.tune === 'menu' ? .5 : .19, this.ctx.currentTime, .25); },
+  faders() { if (!this.ctx) return; const t = this.ctx.currentTime; this.menu.gain.setTargetAtTime((this.tune === 'menu' ? .5 : .19) * this.level('music'), t, .25); this.sfx.gain.setTargetAtTime(this.level('fx'), t, .05); },
+  /* The player's volume sliders: 80% is the normal level, which leaves room to go louder */
+  level(k) { return ((save[k] ?? .8) / .8) ** 1.6; },
   music() {
     const c = this.ctx; if (!this.playing || c.state !== 'running') { this.next = c.currentTime + .1; return; } if (this.next < c.currentTime) this.next = c.currentTime + .05;
     while (this.next < c.currentTime + .4) { this.menuStep(this.next - c.currentTime); this.next += 60 / 146 / 4; this.beat++; }

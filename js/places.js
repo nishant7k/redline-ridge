@@ -24,6 +24,8 @@ const PLACES = {
     light: { az: .75, el: .24, cool: [.42, .40, .48], warm: [1.0, .60, .36], zen: [.16, .20, .36], glow: [1, .42, .14], sun: '#ffae66', power: 6.8, haze: .80, cloud: .05, ridge: .14 }, tint: {}, signs: [[38, 'MUMBAI', 'Marine Drive 5.0 km', 1], [2080, 'SEA LINK', 'Best view in the city'], [3300, 'COLABA', 'Horn not required']], end: 'FINISH' }
 };
 const placeId = (() => { const q = new URLSearchParams(location.search).get('place'); if (PLACES[q]) return q; try { const s = JSON.parse(localStorage.getItem('redlineridge') || '{}').place; if (PLACES[s]) return s; } catch { } return 'alps'; })();
+/* Day or night: chosen in the menu, or with ?night=1 */
+const NIGHT = (() => { const q = new URLSearchParams(location.search).get('night'); if (q !== null) return q === '1'; try { return !!JSON.parse(localStorage.getItem('redlineridge') || '{}').night; } catch { return false; } })();
 const PLACE = PLACES[placeId], CITY = PLACE.city, onBridge = s => PLACE.bridge ? smooth(PLACE.bridge[0] - 14, PLACE.bridge[0] + 6, s) * (1 - smooth(PLACE.bridge[1] - 6, PLACE.bridge[1] + 14, s)) : 0;
 
 PLACES.london.cars = [['bus', 0], ['sedan', '#0d0e10'], ['suv', '#1d2a3a'], ['bus', 0], ['sedan', '#0d0e10'], ['suv', '#d8d6cf'], ['sedan', '#6d7378'], ['bus', 0], ['sedan', '#0d0e10'], ['suv', '#5a1a1c'], ['lorry', 1], ['sedan', '#d9d9d6']];

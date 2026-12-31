@@ -8,7 +8,7 @@ class Pipeline {
   constructor(r, q) {
     this.r = r; this.q = q; const HF = { type: THREE.HalfFloatType, depthBuffer: false }, RT = (o = HF) => new THREE.WebGLRenderTarget(4, 4, o), U = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, { value: v }])), V2 = () => new THREE.Vector2();
     this.scene = RT({ type: THREE.HalfFloatType, samples: q.msaa, depthTexture: new THREE.DepthTexture(4, 4, THREE.UnsignedIntType) });
-    this.refl = RT({ type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); this.airA = RT(); this.airB = RT(); this.hdr = RT(); this.blur = RT(); this.ldr = RT({ depthBuffer: false }); this.down = Array.from({ length: 6 }, () => RT()); this.up = Array.from({ length: 5 }, () => RT());
+    this.refl = RT({ type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); this.airA = RT(); this.airB = RT(); this.hdr = RT(); this.blur = RT(); this.ldr = RT({ depthBuffer: false }); this.fin = RT({ depthBuffer: false }); this.down = Array.from({ length: 6 }, () => RT()); this.up = Array.from({ length: 5 }, () => RT());
     const cam = this.camU = { tDepth: { value: this.scene.depthTexture }, invP: { value: new THREE.Matrix4() }, invV: { value: new THREE.Matrix4() } };
     this.mAir = fsMat(DEPTH_FN + NOISE + AIR + `
 #include <packing>
@@ -45,11 +45,23 @@ class Pipeline {
         h=pow(max(h,0.),vec3(1./2.2));h+=(fract(sin(dot(gl_FragCoord.xy+fract(time)*91.7,vec2(12.9898,78.233)))*43758.5453)-.5)*.020*(1.-.5*l);h*=1.-fade;gl_FragColor=vec4(h,dot(h,vec3(.299,.587,.114)));}`, this.gradeU);
     this.mEdge = fsMat(`uniform sampler2D t;uniform vec2 px;void main(){vec4 M=texture2D(t,vUv);float m=M.a,n=texture2D(t,vUv+vec2(0,px.y)).a,s=texture2D(t,vUv-vec2(0,px.y)).a,e=texture2D(t,vUv+vec2(px.x,0)).a,w=texture2D(t,vUv-vec2(px.x,0)).a;
         float hi=max(m,max(max(n,s),max(e,w))),lo=min(m,min(min(n,s),min(e,w)));vec3 c=M.rgb;
-        if(hi-lo>max(.045,hi*.11)){float a=texture2D(t,vUv+px*vec2(-1,1)).a,b=texture2D(t,vUv+px).a,p=texture2D(t,vUv-px).a,q=texture2D(t,vUv+px*vec2(1,-1)).a;vec2 d=vec2(-((a+b)-(p+q)),(a+p)-(b+q));float k=1./(min(abs(d.x),abs(d.y))+max((a+b+p+q)*.03125,.0078));d=clamp(d*k,-8.,8.)*px;vec3 A=.5*(texture2D(t,vUv+d*(1./3.-.5)).rgb+texture2D(t,vUv+d*(2./3.-.5)).rgb),B=A*.5+.25*(texture2D(t,vUv-d*.5).rgb+texture2D(t,vUv+d*.5).rgb);float L=dot(B,vec3(.299,.587,.114));c=(L<lo||L>hi)?A:B;}
-        else{vec3 bl=(texture2D(t,vUv+vec2(0,px.y)).rgb+texture2D(t,vUv-vec2(0,px.y)).rgb+texture2D(t,vUv+vec2(px.x,0)).rgb+texture2D(t,vUv-vec2(px.x,0)).rgb)*.25;c+=(c-bl)*.32;}gl_FragColor=vec4(c,1.);}`, U({ t: null, px: V2() }));
+        if(hi-lo>${q.msaa ? 'max(.07,hi*.17)' : 'max(.045,hi*.11)'}){float a=texture2D(t,vUv+px*vec2(-1,1)).a,b=texture2D(t,vUv+px).a,p=texture2D(t,vUv-px).a,q=texture2D(t,vUv+px*vec2(1,-1)).a;vec2 d=vec2(-((a+b)-(p+q)),(a+p)-(b+q));float k=1./(min(abs(d.x),abs(d.y))+max((a+b+p+q)*.03125,.0078));d=clamp(d*k,-8.,8.)*px;vec3 A=.5*(texture2D(t,vUv+d*(1./3.-.5)).rgb+texture2D(t,vUv+d*(2./3.-.5)).rgb),B=A*.5+.25*(texture2D(t,vUv-d*.5).rgb+texture2D(t,vUv+d*.5).rgb);float L=dot(B,vec3(.299,.587,.114));c=(L<lo||L>hi)?A:B;}
+        else{vec3 bl=(texture2D(t,vUv+vec2(0,px.y)).rgb+texture2D(t,vUv-vec2(0,px.y)).rgb+texture2D(t,vUv+vec2(px.x,0)).rgb+texture2D(t,vUv-vec2(px.x,0)).rgb)*.25;c+=(c-bl)*.32;}gl_FragColor=vec4(c,dot(c,vec3(.299,.587,.114)));}`, U({ t: null, px: V2() }));
+    /* When the picture is drawn smaller than the screen, enlarge it here instead of leaving it to the browser, which smears it.
+       Each new pixel looks at 12 neighbours, finds which way the edge runs, and stretches its filter along that edge (after AMD's FSR 1). */
+    this.mGrow = fsMat(`uniform sampler2D t;uniform vec2 src,dst;ivec2 top;vec4 P(ivec2 p){return texelFetch(t,clamp(p,ivec2(0),top),0);}
+      void edge(inout vec2 dir,inout float len,float w,float up,float l,float m,float r,float dn){float a=r-l,x=clamp(abs(a)/max(max(abs(r-m),abs(m-l)),1e-5),0.,1.),b=dn-up,y=clamp(abs(b)/max(max(abs(dn-m),abs(m-up)),1e-5),0.,1.);dir+=vec2(a,b)*w;len+=(x*x+y*y)*w;}
+      void tap(inout vec3 c,inout float W,vec2 o,vec2 dir,vec2 len,float lob,float lim,vec3 s){vec2 v=vec2(dot(o,dir),dot(o,vec2(-dir.y,dir.x)))*len;float d=min(dot(v,v),lim),b=.4*d-1.,a=lob*d-1.;b=1.5625*b*b-.5625;float w=b*a*a;c+=s*w;W+=w;}
+      void main(){top=ivec2(src)-1;vec2 q=gl_FragCoord.xy*src/dst-.5,f0=floor(q);q-=f0;ivec2 F=ivec2(f0);
+        vec4 b=P(F+ivec2(0,-1)),c=P(F+ivec2(1,-1)),e=P(F+ivec2(-1,0)),f=P(F),g=P(F+ivec2(1,0)),h=P(F+ivec2(2,0)),i=P(F+ivec2(-1,1)),j=P(F+ivec2(0,1)),k=P(F+ivec2(1,1)),l=P(F+ivec2(2,1)),n=P(F+ivec2(0,2)),o=P(F+ivec2(1,2));
+        vec2 dir=vec2(0.);float len=0.;edge(dir,len,(1.-q.x)*(1.-q.y),b.a,e.a,f.a,g.a,j.a);edge(dir,len,q.x*(1.-q.y),c.a,f.a,g.a,h.a,k.a);edge(dir,len,(1.-q.x)*q.y,f.a,i.a,j.a,k.a,n.a);edge(dir,len,q.x*q.y,g.a,j.a,k.a,l.a,o.a);
+        float d2=dot(dir,dir);dir=d2<3e-5?vec2(1.,0.):dir/sqrt(d2);len*=.5;len*=len;vec2 L=vec2(1.+(1./max(abs(dir.x),abs(dir.y))-1.)*len,1.-.5*len);float lob=.5-.29*len,lim=1./lob,w=0.;vec3 s=vec3(0.);
+        tap(s,w,vec2(0,-1)-q,dir,L,lob,lim,b.rgb);tap(s,w,vec2(1,-1)-q,dir,L,lob,lim,c.rgb);tap(s,w,vec2(-1,0)-q,dir,L,lob,lim,e.rgb);tap(s,w,-q,dir,L,lob,lim,f.rgb);tap(s,w,vec2(1,0)-q,dir,L,lob,lim,g.rgb);tap(s,w,vec2(2,0)-q,dir,L,lob,lim,h.rgb);tap(s,w,vec2(-1,1)-q,dir,L,lob,lim,i.rgb);tap(s,w,vec2(0,1)-q,dir,L,lob,lim,j.rgb);tap(s,w,vec2(1,1)-q,dir,L,lob,lim,k.rgb);tap(s,w,vec2(2,1)-q,dir,L,lob,lim,l.rgb);tap(s,w,vec2(0,2)-q,dir,L,lob,lim,n.rgb);tap(s,w,vec2(1,2)-q,dir,L,lob,lim,o.rgb);
+        gl_FragColor=vec4(clamp(s/w,min(min(f.rgb,g.rgb),min(j.rgb,k.rgb)),max(max(f.rgb,g.rgb),max(j.rgb,k.rgb))),1.);}`, U({ t: null, src: V2(), dst: V2() }));
     this.every = 1; this.turn = 0; this.airOn = this.blurOn = true; this.clear = new THREE.DataTexture(new Uint8Array([255, 0, 0, 255]), 1, 1); this.clear.needsUpdate = true; this.prev = new THREE.Matrix4(); this.vcam = new THREE.PerspectiveCamera(); this.vcam.layers.enable(2); this.fresh = true;
   }
-  size(w, h) { const q = this.q, s = (rt, k) => rt.setSize(Math.max(2, Math.round(w * k)), Math.max(2, Math.round(h * k))); s(this.scene, 1); s(this.refl, q.refl); s(this.airA, .5); s(this.airB, .5); s(this.hdr, 1); s(this.blur, 1); s(this.ldr, 1); this.down.forEach((d, i) => s(d, .5 ** (i + 1))); this.up.forEach((d, i) => s(d, .5 ** (i + 1))); this.w = w; this.h = h; this.fresh = true; }
+  /* w, h: the picture being drawn. W, H: the screen's own pixels. */
+  size(w, h, W = w, H = h) { this.W = W; this.H = H; this.grow = w < W || h < H; const q = this.q, s = (rt, k) => rt.setSize(Math.max(2, Math.round(w * k)), Math.max(2, Math.round(h * k))); s(this.scene, 1); s(this.refl, q.refl); s(this.airA, .5); s(this.airB, .5); s(this.hdr, 1); s(this.blur, 1); s(this.ldr, 1); if (this.grow) s(this.fin, 1); this.down.forEach((d, i) => s(d, .5 ** (i + 1))); this.up.forEach((d, i) => s(d, .5 ** (i + 1))); this.w = w; this.h = h; this.fresh = true; }
   /* Draws the scene as seen from below the road, mirrored in the plane the car is standing on. */
   mirror(scene, cam, p, n) {
     const v = this.vcam, V = (this._ ||= [0, 0, 0, 0, 0, 0].map(() => new THREE.Vector3())), [c, f, up, t] = V; c.setFromMatrixPosition(cam.matrixWorld); const d = c.clone().sub(p).dot(n); if (d < .05) return;
@@ -65,10 +77,11 @@ class Pipeline {
     if (this.airOn) { fsPass(r, this.mAir, this.airA); const b = this.mAirBlur.uniforms; b.t.value = this.airA.texture; b.d.value.set(2 / this.w, 0); fsPass(r, this.mAirBlur, this.airB); b.t.value = this.airB.texture; b.d.value.set(0, 2 / this.h); fsPass(r, this.mAirBlur, this.airA); }
     this.mMix.uniforms.t.value = this.scene.texture; this.mMix.uniforms.air.value = this.airOn ? this.airA.texture : this.clear; this.mMix.uniforms.dbg.value = dbg; fsPass(r, this.mMix, this.hdr);
     particles.draw(r, cam, this.hdr, this.scene.depthTexture, sun, this.w, this.h);
-    const sharp = this.blurOn ? this.blur : this.hdr; if (this.blurOn) { const m = this.mMotion.uniforms; m.t.value = this.hdr.texture; m.re.value.multiplyMatrices(this.prev, inv); m.amt.value = clamp(.0125 / Math.max(dt, .004), .3, 1.6); m.asp.value = this.w / this.h; fsPass(r, this.mMotion, this.blur); } this.prev.copy(vp);
+    const sharp = this.blurOn ? this.blur : this.hdr; if (this.blurOn) { const m = this.mMotion.uniforms; m.t.value = this.hdr.texture; m.re.value.multiplyMatrices(this.prev, inv); m.amt.value = clamp(.0095 / Math.max(dt, .004), .25, 1.25); m.asp.value = this.w / this.h; fsPass(r, this.mMotion, this.blur); } this.prev.copy(vp);
     let src = sharp; const d = this.mDown.uniforms; this.down.forEach((t, i) => { d.t.value = src.texture; d.px.value.set(1 / src.width, 1 / src.height); d.first.value = i ? 0 : 1; fsPass(r, this.mDown, t); src = t; });
     const up = this.mUp.uniforms; for (let i = 4; i >= 0; i--) { up.t.value = src.texture; up.b.value = this.down[i].texture; up.px.value.set(1 / src.width, 1 / src.height); up.k.value = 1.05; fsPass(r, this.mUp, this.up[i]); src = this.up[i]; }
     const g = this.gradeU; g.t.value = sharp.texture; g.bloom.value = src.texture; g.asp.value = this.w / this.h; g.time.value = reflectU.time.value; fsPass(r, this.mGrade, this.ldr);
-    this.mEdge.uniforms.t.value = this.ldr.texture; this.mEdge.uniforms.px.value.set(1 / this.w, 1 / this.h); fsPass(r, this.mEdge, null);
+    this.mEdge.uniforms.t.value = this.ldr.texture; this.mEdge.uniforms.px.value.set(1 / this.w, 1 / this.h); fsPass(r, this.mEdge, this.grow ? this.fin : null);
+    if (this.grow) { const e = this.mGrow.uniforms; e.t.value = this.fin.texture; e.src.value.set(this.w, this.h); e.dst.value.set(this.W, this.H); fsPass(r, this.mGrow, null); }
   }
 }

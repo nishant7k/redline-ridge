@@ -42,7 +42,7 @@ function cityMaterials() {
         if(st>2.5){float ln=smoothstep(.06,.03,fract(g.y));c*=1.+.16*ln;c*=1.-.30*smoothstep(.10,.06,fract(g.y))*(1.-ln);}
         c=mix(c,c*1.22+.03,trim);c*=1.-.30*smoothstep(.0,.14,f.y-hs.y+.10)*smoothstep(hs.x+.02,hs.x-.02,abs(f.x))*step(.5,st)*(1.-far)*(1.-win);
         float mull=st<.5?0.:max(smoothstep(.028,.012,abs(f.x)),smoothstep(.024,.010,abs(f.y-.06)))*(1.-far);
-        float lit=step(st<.5?.90:.80,cr),cur=step(.55,cr2)*smoothstep(hs.x*.35,hs.x*.5,abs(f.x));
+        float lit=step(st<.5?${NIGHT ? '.66:.62' : '.90:.80'},cr),cur=step(.55,cr2)*smoothstep(hs.x*.35,hs.x*.5,abs(f.x));
         vec3 glass=st<.5?mix(vec3(.20,.27,.31),vec3(.33,.38,.38),h12(vec2(sd,3.)))*(.75+.5*cr2):mix(vec3(.022,.027,.032),vec3(.30,.27,.22),cur*.55);
         fE=win*lit*vec3(1.,.62,.28)*(.25+.75*cr2)*(st<.5?.55:.9)*(.45+.55*smoothstep(-hs.y,hs.y,f.y));
         fT=(vec2(cr,cr2)-.5)*win*(st<.5?.035:.05);c=mix(c,mix(glass,vec3(.55,.53,.49)*.8,mull),win);fW=win*(1.-mull);fM=st<.5?win*.72:0.;
@@ -52,10 +52,12 @@ function cityMaterials() {
           c=mix(diffuseColor.rgb*.55,sg*sg,band);c=mix(c,vec3(.03),gl);float r=h12(vec2(bi,sd*13.));fE=gl*vec3(1.,.70,.40)*(.30+1.1*r)*(.35+.65*nz(p*vec2(1.6,2.2)+r*9.))+band*sg*.10;fW=gl;fM=0.;}
       }
       diffuseColor.rgb=c;}`,
-    rough: 'roughnessFactor=mix(fR,.07,fW);metalnessFactor=fM;totalEmissiveRadiance+=fE;', normal: 'normal=normalize(normal+vec3(fT,0.));', ao: 'reflectedLight.indirectDiffuse*=mix(.55,1.,smoothstep(0.,7.,vF.y));' });
+    rough: 'roughnessFactor=mix(fR,.07,fW);metalnessFactor=fM;totalEmissiveRadiance+=fE*' + (NIGHT ? '1.05' : '1.') + ';', normal: 'normal=normalize(normal+vec3(fT,0.));', ao: 'reflectedLight.indirectDiffuse*=mix(.55,1.,smoothstep(0.,7.,vF.y));' });
   MAT.mono = patch(std({ vertexColors: true, side: THREE.DoubleSide }), 'mono', { uniforms: NZ, vHead: 'varying vec3 vW;', vert: 'vW=(modelMatrix*vec4(position,1.)).xyz;', head: nz + 'varying vec3 vW;', color: `{float a=nz(vec2(vW.x+vW.z,vW.y*.35)*.30),b=nz(vec2(vW.x-vW.z,vW.y)*1.7);vec2 q=vec2(vW.x+vW.z,vW.y)/vec2(1.9,.85);q.x+=.5*mod(floor(q.y),2.);vec2 j=smoothstep(.46,.49,abs(fract(q)-.5));diffuseColor.rgb*=(.66+.5*a)*(.86+.28*b)*(1.-.22*max(j.x,j.y)*smoothstep(90.,30.,length(vViewPosition)));}`, rough: 'roughnessFactor=.86;' });
   MAT.painted = patch(std({ vertexColors: true, side: THREE.DoubleSide }), 'painted', { uniforms: NZ, vHead: 'varying vec3 vW;', vert: 'vW=(modelMatrix*vec4(position,1.)).xyz;', head: nz + 'varying vec3 vW;', color: 'diffuseColor.rgb*=.82+.32*nz(vec2(vW.x+vW.z,vW.y*.4)*.5);', rough: 'roughnessFactor=.46;' });
-  MAT.glow = std({ color: '#1a1612', emissive: '#ffcf8a', emissiveIntensity: 5 });
+  MAT.glow = std({ color: '#1a1612', emissive: '#ffcf8a', emissiveIntensity: NIGHT ? 9 : 5 });
+  /* After dark, landmarks are floodlit from the ground */
+  if (NIGHT) for (const [k, r] of [['mono', '.86'], ['painted', '.46']]) MAT[k + 'Lit'] = patch(std({ vertexColors: true, side: THREE.DoubleSide }), k + 'Lit', { uniforms: NZ, vHead: 'varying vec3 vW;', vert: 'vW=(modelMatrix*vec4(position,1.)).xyz;', head: nz + 'varying vec3 vW;', color: 'diffuseColor.rgb*=.75+.42*nz(vec2(vW.x+vW.z,vW.y*.4)*.5);', rough: `roughnessFactor=${r};`, light: '{vec3 n=inverseTransformDirection(normal,viewMatrix);reflectedLight.indirectDiffuse+=pow(diffuseColor.rgb,vec3(.8))*vec3(1.,.74,.46)*(.42+.75*exp(-max(vW.y,0.)/70.))*(.62+.38*abs(n.x))*(1.-.35*n.y);}' });
   MAT.glassy = std({ vertexColors: true, metalness: .6, roughness: .12 });
   MAT.water = patch(std({ color: new THREE.Color(...(TOWN?.water || [.03, .06, .07])) }), 'water', { uniforms: { ...NZ, time: reflectU.time }, vHead: 'varying vec3 vW;', vert: 'vW=(modelMatrix*vec4(position,1.)).xyz;', head: nz + `varying vec3 vW;uniform float time;float wv(vec2 p){return nz(p*.55+time*vec2(.32,.18))*.55+nz(p*1.45-time*vec2(.35,.5))*.28+nz(p*.11+time*.05)*1.6;}`,
     rough: 'roughnessFactor=mix(.10,.30,smoothstep(60.,900.,length(vViewPosition)));', normal: `{vec2 p=vW.xz;float d=length(vViewPosition),e=.35+d*.004,h=wv(p),k=.34/(1.+d*.006);vec3 wn=normalize(vec3((h-wv(p+vec2(e,0.)))*k/e,1.,(h-wv(p+vec2(0.,e)))*k/e));normal=normalize((viewMatrix*vec4(wn,0.)).xyz);}` });
@@ -102,7 +104,7 @@ function palm(finish) { // a tall bare trunk with a crown of arching fronds
 class Marks {
   constructor(W) { this.W = W; this.T = W.track; this.list = []; this.spin = []; const f = this[placeId]; if (CITY) { const T = this.T, m = new THREE.Mesh(new THREE.PlaneGeometry(9000, 11000).rotateX(-Math.PI / 2), MAT.water); m.position.set(0, 0, T.at(T.len / 2).z); m.layers.set(1); m.receiveShadow = false; W.scene.add(m); } if (f) f.call(this); }
   /* Adds a finished shape; it is drawn from up to "reach" metres away along the road. */
-  add(geo, mat, s, m = ID4, reach = 2300) { const q = new THREE.Mesh(geo, mat); q.matrixAutoUpdate = false; q.matrix.copy(m); q.castShadow = q.receiveShadow = true; this.W.scene.add(q); this.list.push([q, s, reach]); return q; }
+  add(geo, mat, s, m = ID4, reach = 2300) { if (NIGHT && CITY) mat = mat === MAT.mono ? MAT.monoLit : mat === MAT.painted ? MAT.paintedLit : mat; const q = new THREE.Mesh(geo, mat); q.matrixAutoUpdate = false; q.matrix.copy(m); q.castShadow = q.receiveShadow = true; this.W.scene.add(q); this.list.push([q, s, reach]); return q; }
   /* A new set of parts standing at one spot: B walls, D stone, S painted metal, G lights */
   site(s, x, fn, { y = null, turn = 0, reach } = {}) { const m = spot(this.T, s, x, y, turn), B = new Blocks(), D = new Builder(), S = new Builder(), G = new Builder(); fn({ B, D, S, G, box: (Q, x, y, z, w, h, d, c, ry = 0) => Q.add(UNIT, x, y, z, w, h, d, c, 0, ry), cyl: (Q, x, y, z, r, h, c, r2 = r) => Q.add(r2 === r ? CYL : new THREE.CylinderGeometry(r2 / r, 1, 1, 18), x, y + h / 2, z, r, h, r, c), cone: (Q, x, y, z, r, h, c) => Q.add(CONE, x, y + h / 2, z, r, h, r, c), ball: (Q, x, y, z, r, c, sy = 1) => Q.add(BALL, x, y, z, r, r * sy, r, c) }); for (const [Q, mat] of [[B, MAT.facade], [D, MAT.mono], [S, MAT.painted], [G, MAT.glow]]) if (Q.i.length) this.add(Q.geometry(), mat, s, m, reach); return m; }
   /* A wall with arched openings: [centre, width, bottom, height to the spring of the arch, pointed?] */

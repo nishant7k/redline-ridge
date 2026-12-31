@@ -2,25 +2,35 @@
 'use strict';
 const params = new URLSearchParams(location.search), isTouch = matchMedia('(hover: none) and (pointer: coarse)').matches;
 /* Steps down in quality, first to last: sharpness, redraw the wet-road reflection every n frames, soft shading and light shafts, motion blur */
-const STEPS = isTouch ? [[1, 1, 1, 1], [.86, 2, 1, 1], [.78, 2, 0, 1], [.68, 3, 0, 0]] : [[1, 1, 1, 1], [.86, 1, 1, 1], [.72, 1, 1, 1], [.6, 1, 1, 1]];
+const STEPS = isTouch ? [[1, 1, 1, 1], [.86, 2, 1, 1], [.78, 2, 0, 1], [.68, 3, 0, 0]] : [[1, 1, 1, 1], [.9, 1, 1, 1], [.8, 1, 1, 1], [.68, 1, 1, 1], [.55, 1, 1, 1]];
 const Pace = {
-  lvl: 0, best: 0, probe: null, sum: 0, n: 0, wait: 1,
-  set(l) { this.lvl = l; const q = STEPS[l]; pipe.every = q[1]; pipe.airOn = !!q[2]; pipe.blurOn = !!q[3]; this.pause(.35); resize(); },
-  keep(l) { this.set(l); save.lvl = Math.min(l, STEPS.length - 2); store(); },
+  lvl: 0, best: 0, probe: null, sum: 0, n: 0, wait: 1, good: 0, bad: 0, patience: 12, climbed: false,
+  set(l) { this.lvl = l; const q = STEPS[l]; pipe.every = q[1]; pipe.airOn = !!q[2]; pipe.blurOn = !!q[3] && !save.noBlur; this.pause(.35); resize(); },
+  keep(l) { this.set(l); if (isTouch) { save.lvl = Math.min(l, STEPS.length - 2); store(); } },
   /* Leave out moments that are always uneven, such as the start of a run */
   pause(s) { this.wait = Math.max(this.wait, s); this.sum = this.n = 0; },
   /* Called before each frame is drawn. When frames come slowly, try the lightest picture for a second. If even that is no faster,
      the phone itself is holding the frame rate down (battery saver does this), so a worse picture would gain nothing: go back to the sharp one. */
   tune(ms) {
     if (params.has('fix')) return; if (ms > 250) return this.pause(.5); if (this.wait > 0) { this.wait -= ms / 1000; return; }
-    this.sum += ms; this.n++; if (this.sum < 900 || this.n < 12) return; const avg = this.sum / this.n, end = STEPS.length - 1; this.sum = this.n = 0;
+    this.sum += ms; this.n++; if (this.sum < 900 || this.n < 12) return; const avg = this.sum / this.n, end = STEPS.length - 1, spell = this.sum / 1000; this.sum = this.n = 0;
     if (this.probe) { const p = this.probe; this.probe = null; this.best = avg; if (avg > p.avg * .87) return this.keep(p.lvl); if (avg > 21 && !isTouch && !save.qSet && save.q !== 'low') G.lower = true; return this.keep(Math.min(p.lvl + 1, end)); }
     if (this.best && avg < this.best * .8) this.best = avg; // the limit has been lifted
-    if (avg > Math.max(17.6, this.best) * 1.15 && this.lvl < end) { if (this.best) this.keep(this.lvl + 1); else { this.probe = { avg, lvl: this.lvl }; this.set(end); } } else if (avg < 12 && this.lvl > 0) this.keep(this.lvl - 1);
+    const limit = Math.max(17.6, this.best) * 1.15;
+    if (avg > limit) {
+      if (avg < limit * 1.35 && ++this.bad < 2) return; // one uneven second is no reason to change anything
+      this.bad = this.good = 0; if (this.lvl === end) return; if (this.climbed) { this.climbed = false; this.patience = Math.min(300, this.patience * 2.5); } // the sharper picture was too much, so wait longer before trying it again
+      if (this.best) this.keep(this.lvl + 1); else { this.probe = { avg, lvl: this.lvl }; this.set(end); }
+    } else { // running smoothly: a slow spell is often something else on the computer, so after a while try the sharper picture again
+      this.bad = 0; this.good += spell; if (this.climbed && this.good > 20) { this.climbed = false; this.patience = 12; }
+      if (this.lvl > 0 && this.good > (avg < 12 ? 3 : this.patience)) { this.good = 0; this.climbed = true; this.keep(this.lvl - 1); }
+    }
   }
 };
-/* The picture never has more pixels than this kind of device can fill */
-function pixelRatio(w, h) { const f = Number(params.get('fix')); if (f) return f; const d = devicePixelRatio || 1, top = isTouch ? Math.max(.8, Math.min(d, 1.6, Math.sqrt(1.1e6 / (w * h)))) : Math.min(d, Q.ratio); return Math.max(isTouch ? .75 : .5, top * STEPS[Pace.lvl][0]); }
+/* The finished picture always matches the screen's own pixels (on phones, up to twice the page size, beyond which nobody can tell) */
+const screenRatio = (w, h) => Math.min(devicePixelRatio || 1, isTouch ? 2 : Math.sqrt(1.5e7 / (w * h)));
+/* What is drawn before enlarging never has more pixels than this kind of device can fill */
+function pixelRatio(w, h) { const f = Number(params.get('fix')); if (f) return f; const d = screenRatio(w, h), top = isTouch ? Math.max(.8, Math.min(d, 1.6, Math.sqrt(1.1e6 / (w * h)))) : Math.min(d, Math.max(Q.ratio, Math.sqrt(Q.fill / (w * h)))), r = Math.max(isTouch ? .75 : .5, top * STEPS[Pace.lvl][0]); return r > d * .94 ? d : r; }
 
 /* Tilt steering: hold the phone like a wheel. Works out which way is up from the motion sensor, whichever way round the phone is held. */
 const Tilt = {

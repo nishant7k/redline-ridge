@@ -50,7 +50,7 @@ function makeMaterials() {
 const NZ = { noiseT: { value: TEX.noise[0] } }, NZG = 'uniform sampler2D noiseT;float nz(vec2 p){return texture2D(noiseT,p/16.).r;}float nq(vec2 p){return texture2D(noiseT,p/16.).g;}';
   MAT.road = patch(std({}), 'road', {
     uniforms: { ...NZ, ...T('asphalt'), ...reflectU }, vHead: 'varying vec2 vR;varying vec3 vW;varying vec4 vRef;uniform mat4 reflMat;', vert: 'vR=uv;vW=(modelMatrix*vec4(position,1.)).xyz;vRef=reflMat*vec4(vW,1.);',
-    head: NOISE + NZG + TEX_GLSL + dec('asphalt') + `varying vec2 vR;varying vec3 vW;varying vec4 vRef;uniform sampler2D reflTex;uniform vec4 reflPlane;uniform float reflOn,time;Surf rs;float wet,pud,line_;
+    head: NOISE + NZG + TEX_GLSL + dec('asphalt') + `varying vec2 vR;varying vec3 vW;varying vec4 vRef;uniform sampler2D reflTex;uniform vec4 reflPlane;uniform float reflOn,time;${NIGHT ? 'uniform vec4 cars[6];' : ''}Surf rs;float wet,pud,line_;
       float band(float x,float c,float w){float f=fwidth(x)+.004;return smoothstep(w+f,w-f,abs(x-c));}`,
     color: `rs=surf(asphaltA,asphaltB,vR/3.2);{float ax=abs(vR.x);
       float m1=nz(vR*vec2(.33,.085)),m2=nz(vR*vec2(.9,.5)+20.),dist=length(vViewPosition);
@@ -66,7 +66,9 @@ const NZ = { noiseT: { value: TEX.noise[0] } }, NZG = 'uniform sampler2D noiseT;
       c*=mix(1.,.52,wet);diffuseColor.rgb=c;}`,
     rough: 'roughnessFactor=mix(mix(rs.r,.36+.22*(rs.r-.6),wet*.85),.035,pud);roughnessFactor=mix(roughnessFactor,roughnessFactor*.8,line_);',
     normal: `{vec2 rip=(vec2(nq(vR*vec2(9.,7.)+time*vec2(1.1,.7)),nq(vR*vec2(8.,9.)-time*vec2(.8,1.2)))-.5)*.022;vec2 q=mix(rs.n*mix(1.,.5,wet)*(1.-.6*smoothstep(8.,70.,length(vViewPosition))),rip,pud);normal=bump(normal,-vViewPosition,vR,q);}`,
-    ao: `{float ao=mix(rs.ao,1.,pud);ao*=mix(.55,1.,smoothstep(8.5,7.5,abs(vR.x)));reflectedLight.indirectDiffuse*=ao;
+    ao: `${NIGHT ? `{vec3 E=vec3(0.);${CITY ? `float ds=abs(mod(vR.y+14.,28.)-14.),lx=abs(vR.x)-7.2;E+=vec3(1.,.70,.38)*exp(-ds*ds/64.-lx*lx/26.)*5.;` : ''} // street lamps, then the beams and tail lights of other cars
+      for(int i=0;i<CARS;i++){vec2 r=vW.xz-cars[i].xy;float f=dot(r,cars[i].zw),w=abs(r.x*cars[i].w-r.y*cars[i].z);if(f>1.5&&f<60.)E+=vec3(1.,.92,.78)*smoothstep(1.+f*.30,.3,w)*exp(-f/17.)*smoothstep(1.5,5.,f)*8.;else if(f<-1.5&&f>-9.)E+=vec3(1.,.05,.02)*exp((f+2.)/2.4)*smoothstep(2.6,.2,w)*3.2;}
+      reflectedLight.directDiffuse+=E*BRDF_Lambert(material.diffuseColor);reflectedLight.directDiffuse*=mix(2.4,1.,line_);}`.replace('CARS', Q.lean ? 4 : 6) : ''}{float ao=mix(rs.ao,1.,pud);ao*=mix(.55,1.,smoothstep(8.5,7.5,abs(vR.x)));reflectedLight.indirectDiffuse*=ao;
       /* The planar reflection: the scene drawn again from below the road, blurred more where the tarmac is rough. */
       vec3 wn=inverseTransformDirection(normal,viewMatrix)-reflPlane.xyz;float nv=saturate(dot(normal,normalize(vViewPosition)));
       float off=abs(dot(reflPlane.xyz,vW)+reflPlane.w),ok=reflOn*(1.-smoothstep(.5,2.6,off));vec2 q=vRef.xy/vRef.w+wn.xz*vec2(.10,.16)*mix(.55,1.,pud);
@@ -166,8 +168,8 @@ class World {
   signs(C, mesh) {
     const T = this.track; if (!this.signMat) {
       const chev = paint(256, 256, (g, w) => { g.fillStyle = '#f7c325'; g.fillRect(0, 0, w, w); g.strokeStyle = '#111'; g.lineWidth = 10; g.strokeRect(10, 10, w - 20, w - 20); g.fillStyle = '#111'; g.beginPath(); g.moveTo(70, 40); g.lineTo(130, 40); g.lineTo(196, 128); g.lineTo(130, 216); g.lineTo(70, 216); g.lineTo(136, 128); g.fill(); });
-      this.signMat = new THREE.MeshStandardMaterial({ map: chev, roughness: .42, side: THREE.DoubleSide, emissive: '#ffffff', emissiveMap: chev, emissiveIntensity: .10 });
-      this.board = (txt, sub, bg = '#0b5d3b') => { const t = paint(1024, 256, (g, w, h) => { g.fillStyle = bg; g.fillRect(0, 0, w, h); g.strokeStyle = '#fff'; g.lineWidth = 9; g.beginPath(); g.roundRect(14, 14, w - 28, h - 28, 26); g.stroke(); g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = '700 128px Khand, sans-serif'; g.fillText(txt, w / 2, 135); g.font = '500 66px Khand, sans-serif'; g.fillText(sub, w / 2, 212); }); return new THREE.MeshStandardMaterial({ map: t, roughness: .45, emissive: '#ffffff', emissiveMap: t, emissiveIntensity: .12 }); };
+      this.signMat = new THREE.MeshStandardMaterial({ map: chev, roughness: .42, side: THREE.DoubleSide, emissive: '#ffffff', emissiveMap: chev, emissiveIntensity: NIGHT ? .32 : .10 });
+      this.board = (txt, sub, bg = '#0b5d3b') => { const t = paint(1024, 256, (g, w, h) => { g.fillStyle = bg; g.fillRect(0, 0, w, h); g.strokeStyle = '#fff'; g.lineWidth = 9; g.beginPath(); g.roundRect(14, 14, w - 28, h - 28, 26); g.stroke(); g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = '700 128px Khand, sans-serif'; g.fillText(txt, w / 2, 135); g.font = '500 66px Khand, sans-serif'; g.fillText(sub, w / 2, 212); }); return new THREE.MeshStandardMaterial({ map: t, roughness: .45, emissive: '#ffffff', emissiveMap: t, emissiveIntensity: NIGHT ? .34 : .12 }); };
       this.flag = paint(1024, 160, (g, w, h) => { for (let x = 0; x < 26; x++) for (let y = 0; y < 4; y++) { g.fillStyle = (x + y) % 2 ? '#f4f4f0' : '#141414'; g.fillRect(x * 40, y * 40, 40, 40); } });
     }
     const posts = new Builder(), cyl = new THREE.CylinderGeometry(.04, .04, 2.6, 8), plate = new THREE.PlaneGeometry(.95, .95);
