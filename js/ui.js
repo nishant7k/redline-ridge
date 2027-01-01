@@ -1,7 +1,7 @@
 /* The parts around the driving: settings, full screen, sharing a result, first-run hints, and recovering from a graphics crash. */
 'use strict';
 const HOME = 'https://nishant7k.github.io/redline-ridge/';
-const TIPS = ['Follow close behind traffic to refill your nitro.', 'Hit the orange ramps to fly over roadblocks.', 'Brake or drift into tight bends. The barrier is always slower.', 'Shove a patrol car into the barrier to take it out.', 'Near misses, jumps and drifts all earn nitro.', 'Landed on your wheels? Hold the brake to reverse out and carry on.', 'Police can only arrest you when you stop.'];
+const TIPS = ['Follow close behind traffic to refill your nitro.', 'Hit the orange ramps to fly over roadblocks.', 'Brake or drift into tight bends. The barrier is always slower.', 'Shove a patrol car into the barrier to take it out.', 'Near misses, jumps and drifts all earn nitro.', 'Landed on your wheels? Hold the brake to reverse out and carry on.', 'Police arrest you when you slow right down. Keep moving.', 'Past the city limits, get well clear of every patrol car to escape.', 'A helicopter overhead makes the police harder to lose.', 'Heavy police units come head-on. Dodge late.', 'Hard pays the most cash.', 'Spend your winnings on cars and upgrades in the garage.'];
 $('tip').textContent = TIPS[Math.random() * TIPS.length | 0];
 /* A page opened straight from disk may not load a manifest, so only ask for it on the web */
 if (location.protocol.startsWith('http')) document.head.append(Object.assign(document.createElement('link'), { rel: 'manifest', href: 'manifest.webmanifest' }));

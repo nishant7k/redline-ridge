@@ -29,7 +29,11 @@ Hard hits wreck the car: it spins, rolls, dents and sheds parts, and a damaged e
 
 Orange ramps down the middle of the straights launch you up to 100 m, clean over traffic. Each jump scores points and refills nitro.
 
-In a police chase, patrol cars ram you, pull alongside and box you in. The wanted level climbs from 1 to 5, bringing more cars, roadblocks and spike strips. Shove them into the barriers to take them out. Reach the finish to escape; stop for too long with police around you and you are busted.
+In a police chase, patrol cars ram you, pull alongside and box you in. The wanted level climbs from 1 to 5, bringing more cars, roadblocks and spike strips. Shove them into the barriers to take them out. Reaching the city limits is not enough to escape: you then have to get well clear of every patrol car and stay clear for a few seconds. Slow right down with police around you and you are busted.
+
+Races and chases have three levels, Easy, Medium and Hard. Harder police drive faster, arrive sooner and try to spin you, send heavy units head-on, and call in a helicopter that makes you harder to lose. Harder levels pay more.
+
+Every run earns cash. Spend it in the garage on the other four cars, and on engine, tyres, nitro and armour upgrades for each one. Progress is saved in the browser.
 
 Free ride has no clock, rivals or police. At the end of the road you carry on from the start; choose End ride in the pause menu for a summary.
 
