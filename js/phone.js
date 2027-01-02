@@ -51,10 +51,29 @@ const Tilt = {
   },
   get ready() { return performance.now() - this.live < 1000; }
 };
-async function useTilt(on) {
-  save.tilt = on; store(); drawTilt(); if (!on) return; const ok = await Tilt.ask(); if (ok) await new Promise(r => setTimeout(r, 1500)); if (save.tilt && !(ok && Tilt.ready)) { save.tilt = false; store(); drawTilt(); const m = 'Tilt is not available, so steering stays on the buttons'; say(m, 4000); $('tiltNote').textContent = ok ? 'No motion sensor found.' : 'Motion access was not allowed.'; $('tiltNote').hidden = false; }
+
+/* Steering wheel: put a thumb anywhere on it and turn. Full lock is 85 degrees, and it springs back when you let go. */
+const Wheel = {
+  a: 0, steer: 0, id: null, last: 0, hub: false,
+  show() { const e = $('wheel'); e.firstElementChild.style.transform = `rotate(${this.a}deg)`; const k = clamp((Math.abs(this.a) - 1.5) / 83.5, 0, 1); this.steer = -Math.sign(this.a) * k ** 1.15; e.setAttribute('aria-valuenow', Math.round(-this.steer * 100)); },
+  free() { this.id = null; this.a = 0; $('wheel').classList.remove('on'); this.show(); },
+  start(e) { e.preventDefault(); if (this.id !== null) return; const t = e.changedTouches[0], b = $('wheel').getBoundingClientRect(); Object.assign(this, { id: t.identifier, cx: b.left + b.width / 2, cy: b.top + b.height / 2, r: b.width / 2 }); this.at(t, true); $('wheel').classList.add('on'); },
+  at(t, first) { // near the middle a turn is impossible to read, so there a sideways slide steers instead
+    const x = t.clientX - this.cx, y = t.clientY - this.cy, hub = Math.hypot(x, y) < this.r * .34, now = Math.atan2(y, x) * 180 / Math.PI;
+    if (!first) { let d = hub || this.hub ? (t.clientX - this.x) / this.r * 85 : now - this.last; if (d > 180) d -= 360; if (d < -180) d += 360; this.a = clamp(this.a + d, -95, 95); }
+    this.hub = hub; this.last = now; this.x = t.clientX; this.show();
+  },
+  move(e) { e.preventDefault(); for (const t of e.changedTouches) if (t.identifier === this.id) this.at(t); },
+  end(e) { e.preventDefault(); for (const t of e.changedTouches) if (t.identifier === this.id) this.free(); }
+};
+
+/* Three ways to steer on a phone: arrows on both sides, a wheel, or tilting the phone */
+const STEER = { buttons: 'arrows', wheel: 'wheel', tilt: 'tilt' };
+async function steerWith(m) {
+  const was = save.steer === 'tilt' ? 'buttons' : save.steer; save.steer = m; store(); drawSteer(); if (G.mode === 'menu') { $('bestLine').textContent = 'Steer: ' + STEER[m]; clearTimeout(steerWith.t); steerWith.t = setTimeout(() => G.mode === 'menu' && drawMenu(), 2200); }
+  if (m !== 'tilt') return; const ok = await Tilt.ask(); if (ok) await new Promise(r => setTimeout(r, 1500)); if (save.steer === 'tilt' && !(ok && Tilt.ready)) { save.steer = was; store(); drawSteer(); say('Tilt is not available, so steering stays on the ' + (was === 'wheel' ? 'wheel' : 'buttons'), 4000); $('tiltNote').textContent = ok ? 'No motion sensor found.' : 'Motion access was not allowed.'; $('tiltNote').hidden = false; }
 }
-function drawTilt() { document.body.classList.toggle('tilt', !!save.tilt); $('tiltNote').hidden = true; for (const id of ['tiltBtn', 'tiltBtn2']) { $(id).textContent = save.tilt ? 'Steering: tilt' : 'Steering: buttons'; $(id).setAttribute('aria-pressed', !!save.tilt); } }
+function drawSteer() { if (!STEER[save.steer]) save.steer = save.tilt ? 'tilt' : 'buttons'; for (const m in STEER) document.body.classList.toggle('by-' + m, save.steer === m); $('tiltNote').hidden = true; Wheel.free(); for (const b of document.querySelectorAll('.steer button')) b.setAttribute('aria-pressed', b.dataset.steer === save.steer); }
 
 /* Keep the screen on while driving */
 let awake = null; async function stayAwake(on) { if (!isTouch || !navigator.wakeLock) return; try { if (on && !awake) { awake = await navigator.wakeLock.request('screen'); awake.addEventListener('release', () => awake = null); } else if (!on) awake?.release(); } catch { } }

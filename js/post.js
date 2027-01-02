@@ -13,11 +13,12 @@ class Pipeline {
     this.mAir = fsMat(DEPTH_FN + NOISE + AIR + `
 #include <packing>
       uniform mat4 proj,shMat;uniform sampler2D shMap;uniform vec2 px;uniform vec3 cam;uniform float time;
-      void main(){vec3 p=vpos(vUv);float D=-p.z,j=ign(gl_FragCoord.xy),ao=1.;
+      vec2 snap(vec2 q){return(floor(q/px)+.5)*px;} // exactly on a pixel of the full picture: between two, flat road can look like a corner
+      void main(){vec2 c0=snap(vUv);vec3 p=vpos(c0);float D=-p.z,j=ign(gl_FragCoord.xy),ao=1.;
         if(D<160.){ // ambient occlusion: how much of the open hemisphere is blocked by things nearby
-          vec3 r=vpos(vUv+vec2(px.x,0.))-p,l=p-vpos(vUv-vec2(px.x,0.)),u=vpos(vUv+vec2(0.,px.y))-p,d=p-vpos(vUv-vec2(0.,px.y));
+          vec3 r=vpos(c0+vec2(px.x,0.))-p,l=p-vpos(c0-vec2(px.x,0.)),u=vpos(c0+vec2(0.,px.y))-p,d=p-vpos(c0-vec2(0.,px.y));
           vec3 n=normalize(cross(abs(r.z)<abs(l.z)?r:l,abs(u.z)<abs(d.z)?u:d));float o=0.,R=.95+D*.012,sr=min(R*proj[1][1]*.5/D,.16);
-          for(int i=0;i<AO_TAPS;i++){float f=(float(i)+j)/float(AO_TAPS),t=float(i)*2.39996+j*6.2832;vec2 q=vUv+vec2(cos(t)*proj[0][0]/proj[1][1],sin(t))*sr*(.06+f*f*.94);if(q.x<0.||q.y<0.||q.x>1.||q.y>1.)continue;vec3 v=vpos(q)-p;float L=length(v);o+=max(0.,dot(v/L,n)-.09-.0012*D)*smoothstep(R*1.7,R*.2,L);}
+          for(int i=0;i<AO_TAPS;i++){float f=(float(i)+j)/float(AO_TAPS),t=float(i)*2.39996+j*6.2832;vec2 q=snap(c0+vec2(cos(t)*proj[0][0]/proj[1][1],sin(t))*sr*(.06+f*f*.94));if(q.x<0.||q.y<0.||q.x>1.||q.y>1.)continue;vec3 v=vpos(q)-p;float L=length(v);o+=max(0.,dot(v/L,n)-.09-.0012*D)*smoothstep(R*1.7,R*.2,L);}
           ao=pow(clamp(1.-o/float(AO_TAPS)*2.3,0.,1.),1.35);ao=mix(ao,1.,smoothstep(90.,160.,D));}
         // light shafts: walk along the view ray and ask the shadow map which parts of the air are sunlit
         vec3 w=(invV*vec4(p,1.)).xyz,rd=w-cam;float L=length(rd),far=min(L,125.);rd/=L;vec4 a=shMat*vec4(cam,1.),b=shMat*vec4(cam+rd*far,1.);float s=0.;

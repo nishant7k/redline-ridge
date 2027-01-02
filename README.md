@@ -37,7 +37,7 @@ Every run earns cash. Spend it in the garage on the other four cars, and on engi
 
 Free ride has no clock, rivals or police. At the end of the road you carry on from the start; choose End ride in the pause menu for a summary.
 
-Phones get on-screen buttons and accelerate automatically. Tap Steering in the menu to switch to tilt and turn the phone like a wheel. On phones the game lowers its picture quality only when that makes it run faster, so it stays sharp in battery-saver mode. Game controllers work too. Speed units and the side of the road are picked from the player's region and can be changed in Settings.
+Phones get on-screen buttons and accelerate automatically. Steer with an arrow under each thumb, with an on-screen steering wheel, or by tilting the phone: pick one in the menu or when paused. On phones the game lowers its picture quality only when that makes it run faster, so it stays sharp in battery-saver mode. Game controllers work too. Speed units and the side of the road are picked from the player's region and can be changed in Settings.
 
 At night the cars' headlights, street lamps, shop windows and the moon light the road.
 

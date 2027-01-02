@@ -38,10 +38,6 @@ nav button,nav a{padding:7px 0 5px;color:#e9e4d9;text-decoration:none;font-size:
 #msg{position:absolute;left:0;right:0;top:32%;text-align:center;font-size:30px;font-weight:700;opacity:0;transition:opacity .3s}#msg.on{opacity:1}
 #count{position:absolute;inset:24% 0 auto;text-align:center;font-size:190px;line-height:1;font-weight:700}
 
-#touch{position:fixed;inset:auto 0 0;height:210px;pointer-events:none}
-#pad{position:absolute;left:var(--pad);bottom:22px;width:min(240px,36vw);height:120px;display:flex;gap:6px;pointer-events:auto}#pad i{flex:1;display:grid;place-items:center;font:700 60px/1 Khand;background:#0b0e1266;border-radius:8px}#pad i.on{background:#f3efe666}
-.btns{position:absolute;right:calc(var(--pad) + 196px);bottom:22px;display:flex;gap:8px;pointer-events:auto;align-items:flex-end}.btns button{width:80px;height:80px;border-radius:50%;background:#0b0e1280;font-weight:700;font-size:20px}.btns button[data-k=nitro]{box-shadow:inset 0 0 0 3px #3fc1ff}.btns button.on{background:#f3efe688;color:#111}
-.touch #dial{transform:scale(.8);transform-origin:100% 100%}
 .forTouch{display:none!important}.touch .forTouch{display:grid!important}.touch .forKeys{display:none!important}
 
 .sheet{position:fixed;inset:0;display:grid;place-items:center;background:#0b0e12a6;overflow:auto;padding:16px}
@@ -49,10 +45,10 @@ nav button,nav a{padding:7px 0 5px;color:#e9e4d9;text-decoration:none;font-size:
 .sheet h2{font-size:46px;line-height:.9;font-weight:700}
 dl{display:grid;grid-template-columns:auto 1fr;gap:5px 18px;font-size:19px}dt{font-weight:700;color:var(--amber)}#resList dd{text-align:right}#resTime{font-size:92px;line-height:.8;font-variant-numeric:tabular-nums}
 #load{position:fixed;inset:0;background:var(--ink);display:grid;place-content:center;gap:16px;text-align:center;transition:opacity .6s}#load.off{opacity:0;pointer-events:none}.bar{display:block;height:5px;background:#fff2;border-radius:3px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--red)}
-@media(max-width:760px){.tl b,.tr b{font-size:32px}.btns button{width:62px;height:62px;font-size:17px}.btns{right:var(--pad);bottom:176px;flex-direction:column}.touch #dial{transform:scale(.72)}#prog{left:36%;right:40%}nav a{margin-left:0}.go .big{font-size:28px;padding:17px 28px 13px}#paints button{width:42px;height:34px}#count{font-size:130px}}
+@media(max-width:760px){.tl b,.tr b{font-size:32px}#prog{left:36%;right:40%}nav a{margin-left:0}.go .big{font-size:28px;padding:17px 28px 13px}#paints button{width:42px;height:34px}#count{font-size:130px}}
 @media(max-width:560px){#menu{grid-template-columns:1fr}.go{grid-row:auto;grid-column:1;width:100%}.paint{grid-row:auto}nav{grid-row:auto;grid-column:1}.go .big{width:100%}}
 @media(max-width:760px),(max-height:480px){.pick h2{font-size:32px!important}.pick p{font-size:16px}.pick button{height:46px;width:40px;font-size:36px}#stats{margin:5px 0 5px 54px}#stats dt{font-size:15px}#stats dd{height:5px}}
-@media(max-height:480px){.paint h3{display:none}header p{display:none}#paints button{height:26px;width:40px}h1{font-size:52px}header p{margin-top:8px;font-size:17px}#menu{gap:8px}.btns{bottom:20px;right:calc(var(--pad) + 158px);flex-direction:row}.go .big{font-size:26px;padding:13px 30px 10px}#count{font-size:110px;top:12%}.sheet>div{padding:16px 22px;gap:7px}.sheet h2{font-size:32px}#resTime{font-size:56px}}
+@media(max-height:480px){.paint h3{display:none}header p{display:none}#paints button{height:26px;width:40px}h1{font-size:52px}header p{margin-top:8px;font-size:17px}#menu{gap:8px}.go .big{font-size:26px;padding:13px 30px 10px}#count{font-size:110px;top:12%}.sheet>div{padding:16px 22px;gap:7px}.sheet h2{font-size:32px}#resTime{font-size:56px}}
 @media(max-height:480px){.go{width:min(330px,38vw)}.pick>div{width:min(270px,29vw)}.go .big{padding-left:8px;padding-right:8px}#menu{gap:5px;padding-top:12px;padding-bottom:8px}.go p#sights{display:none}#dest{font-size:21px;padding:9px 40px 6px 12px;margin:2px 0 6px}#modes{margin-bottom:6px}#modes button{font-size:18px;padding:8px 6px 5px}.go p{margin-top:4px;font-size:16px}nav{padding-top:4px}nav button,nav a{padding:4px 0 2px;font-size:16px}}
 @media(max-width:560px){#menu{background:linear-gradient(0deg,#0b0e12f0,#0b0e12b0 58%,#0b0e1200 72%),linear-gradient(180deg,#0b0e12a0,#0b0e1200 30%)}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -69,7 +65,7 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:5px 18px;font-size:19px}dt{fo
 @media(max-width:359px){#menu{zoom:.8;gap:10px}header p{display:none}}
 
 /* ---------- phones: the car stands in the clear, with the controls gathered below it or beside it ---------- */
-#setBtn{display:none}.go .row{display:flex;justify-content:space-between;align-items:center;gap:12px}#tiltBtn{display:none!important}.touch #tiltBtn{display:block!important;flex:none;padding:9px 0 6px;font-size:17px;color:var(--amber)}#tiltNote{color:var(--amber)}.touch #tiltBtn2{display:block!important}
+#setBtn{display:none}.go .row{display:flex;justify-content:space-between;align-items:center;gap:12px}#tiltNote{color:var(--amber)}
 @media(max-width:560px),(max-height:480px){
   #menu{gap:0;padding:0;background:linear-gradient(180deg,#0b0e1299,#0b0e1200 22%)}
   #menu header{display:flex;justify-content:space-between;align-items:flex-start;padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left))}#menu header p{display:none}#menu h1{font-size:40px;line-height:.95}
@@ -92,12 +88,7 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:5px 18px;font-size:19px}dt{fo
 }
 @media(max-height:480px) and (max-width:640px){#paints{width:82px}.pick p{display:none}.pick{gap:6px}.pick h2{font-size:23px!important}.pick button{width:42px!important}.paint{gap:10px!important}}
 @media(max-width:359px){#menu{zoom:1}#menu h1{font-size:34px}#modes button{font-size:15px!important}}
-/* Driving with tilt: brake and drift under the left thumb, nitro under the right */
-.tilt #pad{display:none}.tilt .btns button{width:88px;height:88px;font-size:22px}.tilt .btns button:not([data-k=nitro]){position:fixed;left:max(var(--pad),env(safe-area-inset-left));bottom:28px}.tilt .btns button[data-k=drift]{left:calc(max(var(--pad),env(safe-area-inset-left)) + 100px)}
-#touch button,#pad,.btns{touch-action:none}.sheet{touch-action:pan-y}
-@media(max-width:560px){.tilt .btns button[data-k=drift]{left:max(var(--pad),env(safe-area-inset-left));bottom:128px}}
 @media(max-height:480px){#resList{grid-template-columns:auto 1fr auto 1fr;gap:2px 16px;font-size:17px}#resTime{font-size:46px}.sheet .big{padding:12px 20px 9px;font-size:23px}.sheet .alt{padding:8px 12px 6px}}
-@media(max-height:480px) and (max-width:640px){#pad{width:27vw}#pad i{font-size:46px}}
 @media(min-width:561px) and (min-height:481px) and (max-height:640px){header p{display:none}}
 
 /* Day or night, beside the destination */
@@ -144,3 +135,39 @@ input[type=range]{appearance:none;-webkit-appearance:none;width:min(190px,50%);h
 #settings .foot{grid-template-columns:auto auto auto;gap:7px}#settings .foot .alt{padding-left:6px;padding-right:6px;font-size:17px;white-space:nowrap}
 @media(max-width:359px){#settings .foot{gap:5px}#settings .foot .alt{font-size:15px;padding-left:2px;padding-right:2px}}
 .sheet>div{background:#11151c!important}
+
+/* ---------- driving on a phone ----------
+   Arrows: one under each thumb, speed in the middle, and a Drift for each thumb, because one of them is always busy steering.
+   Wheel: in the middle with the speed in its hub, or under the left thumb when the phone is on its side. Tilt: no steering on screen. */
+:root{--low:max(20px,env(safe-area-inset-bottom));--side:max(18px,env(safe-area-inset-left),env(safe-area-inset-right));--aw:clamp(86px,27vw,116px);--ah:112px;--b:64px;--w:204px}
+#touch{position:fixed;inset:0;pointer-events:none}#touch,#touch *{touch-action:none;-webkit-touch-callout:none}.sheet{touch-action:pan-y}
+#pad i{position:absolute;bottom:var(--low);width:var(--aw);height:var(--ah);display:grid;place-items:center;pointer-events:auto;border-radius:18px}#pad .l{left:var(--side)}#pad .r{right:var(--side)}#pad svg{width:40px;height:40px}
+.btns{position:absolute;bottom:calc(var(--low) + var(--ah) + 14px);width:var(--aw);display:flex;flex-direction:column;align-items:center;gap:11px}.btns.l{left:var(--side);align-items:flex-start}.btns.r{right:var(--side);align-items:flex-end}
+.btns button{width:var(--b);height:var(--b);border-radius:50%;font-weight:700;font-size:18px;pointer-events:auto}
+.touch #dial{left:50%;right:auto;margin-left:-108px;bottom:calc(var(--low) - 8px);transform:scale(.64);transform-origin:50% 100%}
+#wheel{display:none;position:absolute;left:50%;bottom:12px;width:var(--w);height:var(--w);margin-left:calc(var(--w)/-2);border-radius:50%;pointer-events:auto}
+#wheel svg{display:block;width:100%;height:100%;overflow:visible;transition:transform .2s cubic-bezier(.2,.9,.3,1.2)}#wheel.on svg{transition:none}
+#wheel path{fill:none;stroke-linejoin:round}#wheel .edge{stroke:#f3efe68c;stroke-width:25}#wheel .rim{stroke:#1d232b;stroke-width:22}#wheel .grip{stroke:#39424e;stroke-width:22}#wheel .mark{stroke:var(--red);stroke-width:22}#wheel .spoke{fill:#2b323ce6}#wheel .hub{fill:#0d1116e6;stroke:#ffffff2e;stroke-width:1.5}#wheel .cap{fill:var(--red)}
+#wheel.on .edge{stroke:var(--amber)}
+.by-wheel #pad,.by-tilt #pad,.by-tilt .btns.r [data-k=drift]{display:none}.by-wheel #wheel{display:block}
+.by-wheel .btns{bottom:calc(var(--low) + 6px);width:calc(50vw - var(--w)/2)}.by-wheel .btns.l{left:0;align-items:center}.by-wheel .btns.r{right:0;align-items:center}
+.by-wheel #dial{bottom:calc(12px + var(--w)/2 - 92px);transform:scale(.52);transform-origin:108px 108px}.by-wheel #wheel .cap{display:none}
+.by-wheel #dial .n,.by-wheel #nos{display:none}.by-wheel #dial b{top:42px;font-size:88px}.by-wheel #dial span{top:122px;font-size:26px}.by-wheel #dial i{top:150px;font-size:38px}
+.by-tilt{--b:86px}.by-tilt .btns{bottom:var(--low)}.by-tilt .btns button{font-size:22px}
+@media(max-width:374px){:root{--w:172px;--b:56px}.btns button{font-size:16px}.touch #dial{transform:scale(.54)}.by-wheel #dial{transform:scale(.43)}.by-tilt{--b:76px}}
+@media(max-height:480px){
+  :root{--low:max(16px,env(safe-area-inset-bottom));--aw:112px;--ah:104px;--w:176px;--b:62px}.touch #dial,.by-wheel #dial{bottom:calc(var(--low) - 12px);transform:scale(.48);transform-origin:50% 100%}
+  .btns,.by-wheel .btns,.by-tilt .btns{inset:0;width:auto;display:block;pointer-events:none}.btns button{position:absolute!important}
+  .btns.l [data-k=brake]{left:calc(var(--side) + (var(--aw) - var(--b))/2);bottom:calc(var(--low) + var(--ah) + 10px)}.btns.l [data-k=drift]{left:calc(var(--side) + var(--aw) + 12px);bottom:var(--low)}
+  .btns.r [data-k=nitro]{right:calc(var(--side) + (var(--aw) - var(--b))/2);bottom:calc(var(--low) + var(--ah) + 10px)}.btns.r [data-k=drift]{right:calc(var(--side) + var(--aw) + 12px);bottom:var(--low)}
+  .by-wheel{--b:70px}.by-wheel #wheel{left:var(--side);margin:0}.by-wheel #wheel .cap{display:block}.by-wheel .btns.l [data-k=drift]{display:none}
+  .by-wheel .btns.l [data-k=brake]{left:auto;right:var(--side);bottom:var(--low)}.by-wheel .btns.r [data-k=drift]{right:calc(var(--side) + 82px);bottom:calc(var(--low) + 8px)}.by-wheel .btns.r [data-k=nitro]{right:calc(var(--side) + 22px);bottom:calc(var(--low) + 82px)}
+  .by-tilt{--b:84px}.by-tilt .btns.l [data-k=brake]{left:var(--side);bottom:var(--low)}.by-tilt .btns.l [data-k=drift]{left:calc(var(--side) + 96px);bottom:var(--low)}.by-tilt .btns.r [data-k=nitro]{right:var(--side);bottom:var(--low)}
+}
+@media(max-height:480px) and (max-width:640px){:root{--aw:88px;--ah:92px;--b:56px;--w:150px}.by-wheel{--b:62px}.by-wheel .btns.r [data-k=drift]{right:calc(var(--side) + 72px)}.by-tilt{--b:72px}.by-tilt .btns.l [data-k=drift]{left:calc(var(--side) + 82px)}.touch #dial,.by-wheel #dial{transform:scale(.44)}}
+/* choosing how to steer */
+.steer{display:none;flex:none;gap:5px}.touch .steer{display:flex}.steer button{display:grid;place-items:center;width:48px;height:40px;border-radius:4px;background:#ffffff1f}.steer svg{width:32px;height:24px;fill:none;stroke:var(--paper);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.steer button[aria-pressed=true]{background:var(--amber)}.steer button[aria-pressed=true] svg{stroke:#1a1206}.steer span{display:none}.row p{flex:1;min-width:0}.touch .go .row{margin-top:9px}
+.steer.wide button{flex:1;width:auto;height:58px;padding-top:6px;font-weight:700;font-size:17px;line-height:1}.steer.wide span{display:block;padding-top:3px}.steer.wide button[aria-pressed=true]{color:#1a1206}
+@media(max-height:480px){.touch .go .row{margin-top:6px}#pause .steer,#pause .two{order:1}#endRide:not([hidden])~#quit{grid-column:1/3}.steer.wide{grid-column:1/3}.steer.wide button{height:44px;display:flex;align-items:center;justify-content:center;gap:8px;padding:0}.steer.wide span{padding-top:4px}.steer button{height:34px;width:42px}}
+@media(min-width:700px) and (min-height:600px){:root{--aw:150px;--ah:140px;--b:86px;--w:280px}.btns button{font-size:22px}.touch #dial{transform:scale(.86)}.by-wheel #dial{transform:scale(.73)}.by-wheel .btns.l{left:var(--side);align-items:flex-start}.by-wheel .btns.r{right:var(--side);align-items:flex-end}.by-tilt{--b:104px}}

@@ -34,7 +34,7 @@ async function copyResult(note) { let ok = true; try { await navigator.clipboard
 /* ---------- the first run ---------- */
 let lesson = 0;
 function teach() {
-  clearTimeout(lesson); if (save.seen) return; const L = isTouch ? ['The car accelerates by itself', save.tilt ? 'Turn the phone like a wheel to steer' : 'Hold ‹ or › to steer', 'Tap Drift while turning to slide', 'Hold Nitro for a burst of speed'] : ['Hold W or ↑ to accelerate', 'Steer with A and D, or ← and →', 'Tap Space while turning to drift', 'Hold Shift for nitro']; let i = 0;
+  clearTimeout(lesson); if (save.seen) return; const L = isTouch ? ['The car accelerates by itself', { buttons: 'Hold the arrow on either side to steer', wheel: 'Put a thumb on the wheel and turn it', tilt: 'Turn the phone like a wheel to steer' }[save.steer], 'Tap Drift while turning to slide', 'Hold Nitro for a burst of speed'] : ['Hold W or ↑ to accelerate', 'Steer with A and D, or ← and →', 'Tap Space while turning to drift', 'Hold Shift for nitro']; let i = 0;
   const next = () => { if (G.mode === 'menu' || G.mode === 'done') return; if (G.mode !== 'race' || me.rb || $('count').textContent) return lesson = setTimeout(next, 500); if (i === L.length) { save.seen = true; return store(); } say(L[i++], 2600); lesson = setTimeout(next, 3400); }; lesson = setTimeout(next, 400);
 }
 
