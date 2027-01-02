@@ -6,7 +6,7 @@ const RIVER = [[300, 0], [170, -45], [140, 0], [180, 65], [160, 0], [170, -60], 
 const flip = r => r.map(([l, d]) => [l, -d]);
 /* light: az/el = where the sun is, cool/warm = the air away from and toward it, cloud = how overcast */
 const PLACES = {
-  alps: { name: 'Swiss Alps', group: 'Mountains and desert', sights: 'Matterhorn, chalets and a high forest pass', road: PASS, wet: 1, hilly: 1, menu: 1322, turn: 0,
+  alps: { name: 'Swiss Alps', group: 'Mountains and desert', sights: 'Matterhorn, chalets and a high forest pass', road: PASS, wet: 1, hilly: 1, menu: 1420, turn: 0,
     y: s => 60 + s * .026 + 7 * Math.sin(s / 410) + 3.2 * Math.sin(s / 173 + 1), hillR: [[760, 930], [1880, 2090], [3120, 3400], [4320, 4500]], dropL: [[1180, 1480], [2620, 2860], [3760, 4080]],
     light: { az: 1.15, el: .36, cool: [.30, .40, .56], warm: [.92, .66, .44], zen: [.085, .19, .42], glow: [1, .52, .20], sun: '#ffc387', power: 7.2, haze: 1, cloud: 0, ridge: 1 }, tint: {}, signs: [[38, 'REDLINE RIDGE', 'Summit 5.2 km', 1], [1800, 'EAGLE BEND', 'Drive to survive the view'], [3560, 'STORM PASS', 'Wet road · Hold your line']], end: 'SUMMIT' },
   valley: { name: 'Monument Valley', group: 'Mountains and desert', sights: 'Red rock towers and a stone arch over the road', road: flip(RIVER), wet: 0, hilly: 1, desert: 1, menu: 1130, turn: 0,

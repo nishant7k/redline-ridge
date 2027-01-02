@@ -35,18 +35,18 @@ class Pipeline {
     this.gradeU = U({ t: null, bloom: null, expo: 1, speed: 0, nitro: 0, hit: 0, fade: 0, time: 0, asp: 1 });
     this.mGrade = fsMat(`uniform sampler2D t,bloom;uniform float expo,speed,nitro,hit,fade,time,asp;
       vec3 film(vec3 x){x=mat3(.59719,.07600,.02840,.35458,.90834,.13383,.04823,.01566,.83777)*x;x=(x*(x+.0245786)-.000090537)/(x*(.983729*x+.4329510)+.238081);return clamp(mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602)*x,0.,1.);}
-      void main(){vec2 c=vUv-.5;float r2=dot(c*vec2(asp,1.),c*vec2(asp,1.))/(.25*(asp*asp+1.));vec2 ca=c*r2*(.0014+.0045*nitro+.010*hit);
+      void main(){vec2 c=vUv-.5;float r2=dot(c*vec2(asp,1.),c*vec2(asp,1.))/(.25*(asp*asp+1.));vec2 ca=c*r2*(${isTouch ? '.0012*nitro+.006*hit' : '.0014+.0045*nitro+.010*hit'});
         vec3 h=vec3(texture2D(t,vUv+ca).r,texture2D(t,vUv).g,texture2D(t,vUv-ca).b);
-        if(nitro>.01){vec3 z=vec3(0.);for(int i=1;i<=6;i++)z+=min(texture2D(t,vUv-c*float(i)*.012*nitro*r2).rgb,vec3(8.));h=mix(h,z/6.,smoothstep(.12,.7,r2)*nitro*.75);}
+        if(nitro>.01){vec3 z=vec3(0.);for(int i=1;i<=6;i++)z+=min(texture2D(t,vUv-c*float(i)*.012*nitro*r2).rgb,vec3(8.));h=mix(h,z/6.,smoothstep(.12,.7,r2)*nitro*${isTouch ? '.4' : '.75'});}
         h+=texture2D(bloom,vUv).rgb*(.115+.05*nitro);h*=expo*(1.-.50*smoothstep(.25,1.25,r2)*(1.+.25*speed));
         h=film(h*1.12);float l=dot(h,vec3(.2126,.7152,.0722));
         vec3 sh=mix(vec3(.90,1.0,1.10),vec3(.84,1.,1.17),speed),hi=mix(vec3(1.05,1.005,.94),vec3(1.10,.99,.86),nitro);h*=mix(sh,hi,smoothstep(.02,.62,l)); // cool shadows, warm light
         float sat=1.10+.05*speed+.16*nitro-.85*hit;h=mix(vec3(l),h,sat);h=mix(h,h*h*(3.-2.*h),.20+.10*speed+.25*hit);h+=vec3(.12,.0,-.01)*hit*r2;
-        h=pow(max(h,0.),vec3(1./2.2));h+=(fract(sin(dot(gl_FragCoord.xy+fract(time)*91.7,vec2(12.9898,78.233)))*43758.5453)-.5)*.020*(1.-.5*l);h*=1.-fade;gl_FragColor=vec4(h,dot(h,vec3(.299,.587,.114)));}`, this.gradeU);
+        h=pow(max(h,0.),vec3(1./2.2));h+=(fract(sin(dot(gl_FragCoord.xy+fract(time)*91.7,vec2(12.9898,78.233)))*43758.5453)-.5)*${isTouch ? '.007' : '.020'}*(1.-.5*l);h*=1.-fade;gl_FragColor=vec4(h,dot(h,vec3(.299,.587,.114)));}`, this.gradeU);
     this.mEdge = fsMat(`uniform sampler2D t;uniform vec2 px;void main(){vec4 M=texture2D(t,vUv);float m=M.a,n=texture2D(t,vUv+vec2(0,px.y)).a,s=texture2D(t,vUv-vec2(0,px.y)).a,e=texture2D(t,vUv+vec2(px.x,0)).a,w=texture2D(t,vUv-vec2(px.x,0)).a;
         float hi=max(m,max(max(n,s),max(e,w))),lo=min(m,min(min(n,s),min(e,w)));vec3 c=M.rgb;
         if(hi-lo>${q.msaa ? 'max(.07,hi*.17)' : 'max(.045,hi*.11)'}){float a=texture2D(t,vUv+px*vec2(-1,1)).a,b=texture2D(t,vUv+px).a,p=texture2D(t,vUv-px).a,q=texture2D(t,vUv+px*vec2(1,-1)).a;vec2 d=vec2(-((a+b)-(p+q)),(a+p)-(b+q));float k=1./(min(abs(d.x),abs(d.y))+max((a+b+p+q)*.03125,.0078));d=clamp(d*k,-8.,8.)*px;vec3 A=.5*(texture2D(t,vUv+d*(1./3.-.5)).rgb+texture2D(t,vUv+d*(2./3.-.5)).rgb),B=A*.5+.25*(texture2D(t,vUv-d*.5).rgb+texture2D(t,vUv+d*.5).rgb);float L=dot(B,vec3(.299,.587,.114));c=(L<lo||L>hi)?A:B;}
-        else{vec3 bl=(texture2D(t,vUv+vec2(0,px.y)).rgb+texture2D(t,vUv-vec2(0,px.y)).rgb+texture2D(t,vUv+vec2(px.x,0)).rgb+texture2D(t,vUv-vec2(px.x,0)).rgb)*.25;c+=(c-bl)*.32;}gl_FragColor=vec4(c,dot(c,vec3(.299,.587,.114)));}`, U({ t: null, px: V2() }));
+        else{vec3 bl=(texture2D(t,vUv+vec2(0,px.y)).rgb+texture2D(t,vUv-vec2(0,px.y)).rgb+texture2D(t,vUv+vec2(px.x,0)).rgb+texture2D(t,vUv-vec2(px.x,0)).rgb)*.25;c+=(c-bl)*${isTouch ? '.5' : '.32'};}gl_FragColor=vec4(c,dot(c,vec3(.299,.587,.114)));}`, U({ t: null, px: V2() }));
     /* When the picture is drawn smaller than the screen, enlarge it here instead of leaving it to the browser, which smears it.
        Each new pixel looks at 12 neighbours, finds which way the edge runs, and stretches its filter along that edge (after AMD's FSR 1). */
     this.mGrow = fsMat(`uniform sampler2D t;uniform vec2 src,dst;ivec2 top;vec4 P(ivec2 p){return texelFetch(t,clamp(p,ivec2(0),top),0);}
@@ -61,7 +61,7 @@ class Pipeline {
     this.every = 1; this.turn = 0; this.airOn = this.blurOn = true; this.clear = new THREE.DataTexture(new Uint8Array([255, 0, 0, 255]), 1, 1); this.clear.needsUpdate = true; this.prev = new THREE.Matrix4(); this.vcam = new THREE.PerspectiveCamera(); this.vcam.layers.enable(2); this.fresh = true;
   }
   /* w, h: the picture being drawn. W, H: the screen's own pixels. */
-  size(w, h, W = w, H = h) { this.W = W; this.H = H; this.grow = w < W || h < H; const q = this.q, s = (rt, k) => rt.setSize(Math.max(2, Math.round(w * k)), Math.max(2, Math.round(h * k))); s(this.scene, 1); s(this.refl, q.refl); s(this.airA, .5); s(this.airB, .5); s(this.hdr, 1); s(this.blur, 1); s(this.ldr, 1); if (this.grow) s(this.fin, 1); this.down.forEach((d, i) => s(d, .5 ** (i + 1))); this.up.forEach((d, i) => s(d, .5 ** (i + 1))); this.w = w; this.h = h; this.fresh = true; }
+  size(w, h, W = w, H = h) { this.W = W; this.H = H; this.grow = w < W || h < H; const q = this.q, s = (rt, k) => rt.setSize(Math.max(2, Math.round(w * k)), Math.max(2, Math.round(h * k))); s(this.scene, 1); s(this.refl, q.refl); s(this.airA, .5); s(this.airB, .5); s(this.hdr, 1); s(this.blur, this.blurOn ? 1 : 0); s(this.ldr, 1); if (this.grow) s(this.fin, 1); this.down.forEach((d, i) => s(d, .5 ** (i + 1))); this.up.forEach((d, i) => s(d, .5 ** (i + 1))); this.w = w; this.h = h; this.fresh = true; }
   /* Draws the scene as seen from below the road, mirrored in the plane the car is standing on. */
   mirror(scene, cam, p, n) {
     const v = this.vcam, V = (this._ ||= [0, 0, 0, 0, 0, 0].map(() => new THREE.Vector3())), [c, f, up, t] = V; c.setFromMatrixPosition(cam.matrixWorld); const d = c.clone().sub(p).dot(n); if (d < .05) return;

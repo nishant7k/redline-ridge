@@ -117,7 +117,7 @@ function paintMat(kind, color, cabin, live, dentU) {
     color: `if(isCabin<.5&&abs(vP.x)>.52&&vP.y<whl.z+whl.w){if(min(length(vec2(vP.z-whl.x,vP.y-whl.z)),length(vec2(vP.z-whl.y,vP.y-whl.z)))<whl.w)discard;}
       {${LINES[kind]}}
       if(isCabin<.5&&abs(vP.x)>.6){float a=min(length(vec2(vP.z-whl.x,vP.y-whl.z)),length(vec2(vP.z-whl.y,vP.y-whl.z)))-whl.w;mBlack=max(mBlack,ink(a-.018));}
-      float nvp=saturate(dot(normalize(vNormal),normalize(vViewPosition)));flake=h12(floor(vP.zy*430.+vP.x*210.))*h12(floor(vP.xz*430.+vP.y*190.));
+      float nvp=saturate(dot(normalize(vNormal),normalize(vViewPosition)));flake=h12(floor(vP.zy*430.+vP.x*210.))*h12(floor(vP.xz*430.+vP.y*190.));flake=mix(.25,flake,max(.12,1.-smoothstep(.25,.9,length(fwidth(vP))*430.))); /* too fine to see from here: settle to an even coat instead of speckle */
       diffuseColor.rgb=mix(paintB,diffuseColor.rgb,smoothstep(.0,.62,nvp))*(.85+.5*flake);
       float solidC=0.;if(liv.x>.5){float ax=abs(vP.x),st=0.; // racing stripes, then the door number
         if(liv.x<1.5)st=ink(abs(ax-.20)-.095)*step(.12,abs(vNo.y)+step(1.9,abs(vP.z)));else if(liv.x<2.5)st=max(ink(abs(ax-.055)-.040),ink(abs(ax-.135)-.012))*step(.12,abs(vNo.y)+step(1.9,abs(vP.z)));
